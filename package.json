@@ -1,0 +1,8 @@
+{
+  "name": "money-notes",
+  "private": true,
+  "type": "module",
+  "description": "Money Notes: true monthly cost, kept in your own Google Sheet.",
+  "scripts": { "test": "node --test test/*.test.mjs" },
+  "engines": { "node": ">=20" }
+}

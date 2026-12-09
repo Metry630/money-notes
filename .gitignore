@@ -1,0 +1,7 @@
+# Your money data never goes in this repo: exports, spreadsheets and anything private.
+*.xlsx
+*.csv
+private/
+exports/
+.DS_Store
+node_modules/

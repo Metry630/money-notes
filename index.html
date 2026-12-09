@@ -1,0 +1,2222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Money Notes</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Money">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f3f5f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1211" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+</head>
+<body>
+<style>
+/* One phone column: the month's true cost, where it went, the trend, money on hand, monthly
+   items, then the record. A fixed Add button sits at the thumb. */
+:root {
+  --bg: #f3f5f2;
+  --card: #ffffff;
+  --card2: #eef1ed;
+  --fg: #17201c;
+  --fg2: #3f4a45;
+  --muted: #5d6963;
+  --line: #e1e6e1;
+  --accent: #0f6e5a;
+  --accent-tint: #e2f1ec;
+  --on-accent: #ffffff;
+  --spend: #253a7a;
+  --income: #15803d;
+  --warn: #9a3412;
+  --warn-tint: #fdeee6;
+  --good: #166534;
+  --shadow: 0 1px 2px rgba(23, 32, 28, 0.06), 0 6px 18px rgba(23, 32, 28, 0.05);
+  --card-border: transparent;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  --num: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1211; --card: #171d1b; --card2: #202826; --fg: #e8eeeb; --fg2: #c6d0cb; --muted: #9aa8a2; --line: #2a3331;
+    --accent: #4fc3a1; --accent-tint: rgba(79, 195, 161, 0.14); --on-accent: #0e1211; --spend: #a99cf5; --income: #5fcf8a;
+    --warn: #f7a072; --warn-tint: rgba(247, 160, 114, 0.14); --good: #86d9a0; --shadow: none; --card-border: #2a3331;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1211; --card: #171d1b; --card2: #202826; --fg: #e8eeeb; --fg2: #c6d0cb; --muted: #9aa8a2; --line: #2a3331;
+  --accent: #4fc3a1; --accent-tint: rgba(79, 195, 161, 0.14); --on-accent: #0e1211; --spend: #a99cf5; --income: #5fcf8a;
+  --warn: #f7a072; --warn-tint: rgba(247, 160, 114, 0.14); --good: #86d9a0; --shadow: none; --card-border: #2a3331;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.45 var(--font);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-top: 8px; padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+}
+.app { max-width: 560px; margin: 0 auto; display: grid; gap: 14px; }
+.stack { display: grid; gap: 14px; }
+.stack[hidden] { display: none; }
+h2, h3 { margin: 0; text-wrap: balance; }
+h2 { font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 650; }
+h3 { font-size: 1.02rem; }
+p { margin: 0; }
+button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button:disabled { opacity: 0.4; cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
+.muted { color: var(--muted); }
+.small { font-size: 0.85rem; }
+.card { background: var(--card); border: 1px solid var(--card-border); border-radius: 18px; padding: 16px; box-shadow: var(--shadow); display: grid; gap: 10px; }
+.sechead { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 28px; }
+.sechead .small { text-align: right; }
+
+/* top */
+.top { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-top: 4px; }
+.brand { font-weight: 750; font-size: 1.05rem; letter-spacing: -0.01em; }
+.monthnav { display: flex; align-items: center; background: var(--card); border: 1px solid var(--card-border); border-radius: 12px; padding: 2px; box-shadow: var(--shadow); }
+.monthnav button { border: 0; background: none; min-width: 44px; min-height: 40px; border-radius: 10px; display: grid; place-items: center; }
+.monthnav #monthLabel { min-width: 0; padding: 0 6px; font-weight: 650; font-size: 0.95rem; }
+.sync { font-size: 0.82rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; justify-content: flex-end; text-align: right; }
+.sync:empty { display: none; }
+.sync button { border: 0; background: none; color: var(--accent); font-weight: 650; padding: 4px 0; }
+
+/* hero */
+.label { font-size: 0.85rem; color: var(--muted); }
+.big { font-family: var(--num); font-variant-numeric: tabular-nums; font-size: 2.6rem; line-height: 1.05; font-weight: 650; letter-spacing: -0.02em; margin-top: 2px; }
+.lines { display: grid; gap: 4px; font-size: 0.92rem; color: var(--fg2); }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.stats .v { font-family: var(--num); font-variant-numeric: tabular-nums; font-size: 1.15rem; font-weight: 650; }
+.pos { color: var(--good); }
+.neg { color: var(--warn); }
+
+/* categories */
+.bars { display: grid; gap: 2px; }
+.bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: baseline; border: 0; background: none; text-align: left; padding: 7px 8px; margin: 0 -8px; width: calc(100% + 16px); border-radius: 10px; }
+.bar[aria-pressed="true"] { background: var(--card2); }
+.bar .amt { font-family: var(--num); font-variant-numeric: tabular-nums; font-weight: 600; }
+.bar .pct { color: var(--muted); font-size: 0.8rem; margin-left: 6px; }
+.bar .track { grid-column: 1 / -1; height: 10px; display: flex; }
+.bar .fill { height: 100%; background: var(--spend); min-width: 3px; }
+.bar .fill:last-child { border-radius: 0 4px 4px 0; }
+.bar .fill.est { background: repeating-linear-gradient(135deg, var(--spend) 0 4px, transparent 4px 7px); box-shadow: inset 0 0 0 1px var(--spend); }
+.bar .est { color: var(--muted); font-size: 0.8rem; margin-left: 6px; }
+.bar.group .name { font-weight: 650; }
+.bar.group .chev { display: inline-block; width: 1em; color: var(--muted); transition: transform 0.15s; }
+.bar.group[aria-expanded="true"] .chev { transform: rotate(90deg); }
+.sub { display: grid; gap: 0; margin: 0 0 6px 10px; padding-left: 10px; border-left: 2px solid var(--line); }
+.sub[hidden] { display: none; }
+div.bar { cursor: default; }
+
+/* lists */
+.list { display: grid; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 12px; align-items: center; width: 100%; padding: 10px 0; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; min-height: 52px; }
+.row:last-child { border-bottom: 0; }
+.row .t { font-weight: 550; overflow-wrap: anywhere; }
+.row .s { grid-column: 1; font-size: 0.82rem; color: var(--muted); overflow-wrap: anywhere; }
+.row .a { grid-row: 1 / span 2; grid-column: 2; font-family: var(--num); font-variant-numeric: tabular-nums; font-weight: 650; text-align: right; }
+.row .a.in { color: var(--good); }
+.row .a.flat { color: var(--muted); font-weight: 550; }
+.day { font-size: 0.8rem; color: var(--muted); font-weight: 650; padding-top: 12px; }
+.day:first-child { padding-top: 0; }
+.empty { padding: 14px; border-radius: 14px; background: var(--card2); color: var(--fg2); font-size: 0.92rem; }
+.filterbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--card2); border-radius: 12px; padding: 8px 8px 8px 12px; font-size: 0.92rem; }
+
+/* nudges */
+.nudge { display: grid; gap: 10px; background: var(--accent-tint); border-radius: 18px; padding: 16px; }
+.nudge.warn { background: var(--warn-tint); }
+.btn { border: 0; border-radius: 12px; min-height: 44px; padding: 0 16px; font-weight: 650; background: var(--accent); color: var(--on-accent); }
+.btn.ghost { background: var(--card2); color: var(--fg); }
+.btn.small { min-height: 36px; padding: 0 12px; font-size: 0.88rem; }
+a.btn { display: inline-flex; align-items: center; text-decoration: none; }
+.linkform { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; width: 100%; margin-top: 8px; }
+.linkform .inp { flex: 1 1 220px; min-width: 0; }
+.btn.danger { background: var(--warn-tint); color: var(--warn); }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* trend chart */
+.chartbox { position: relative; }
+.chart { width: 100%; height: auto; display: block; touch-action: manipulation; }
+.ch-grid { stroke: var(--line); stroke-width: 1; }
+.ch-axis { fill: var(--muted); font: 11px var(--font); }
+.ch-bar { fill: var(--spend); opacity: 0.6; }
+.ch-bar.now { opacity: 1; }
+.ch-in { stroke: var(--income); stroke-width: 2; stroke-linecap: round; }
+.ch-val { fill: var(--fg); font: 600 11px var(--num); }
+.ch-hit { fill: transparent; cursor: pointer; }
+.tip { position: absolute; top: 0; transform: translateX(-50%); background: var(--fg); color: var(--card); border-radius: 10px; padding: 6px 10px; font-size: 0.8rem; line-height: 1.35; pointer-events: none; white-space: nowrap; z-index: 2; }
+.tip[hidden] { display: none; }
+.legend { display: flex; gap: 14px; font-size: 0.8rem; color: var(--muted); flex-wrap: wrap; }
+.key { display: inline-block; width: 12px; height: 9px; border-radius: 2px 2px 0 0; background: var(--spend); margin-right: 6px; }
+.key.line { height: 2px; border-radius: 1px; background: var(--income); vertical-align: 3px; }
+details > summary { cursor: pointer; color: var(--muted); font-size: 0.85rem; padding: 4px 0; }
+
+/* accounts */
+.accts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.acct { background: var(--card2); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+.acct .v { font-family: var(--num); font-variant-numeric: tabular-nums; font-size: 1.3rem; font-weight: 650; }
+.acct .btns { margin-top: auto; }
+.acct:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+/* add button and sheets */
+.fab { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); border: 0; border-radius: 999px; min-height: 56px; padding: 0 26px 0 20px; background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: 1.05rem; box-shadow: 0 10px 26px rgba(15, 110, 90, 0.32); z-index: 5; display: flex; align-items: center; gap: 6px; }
+dialog { border: 0; padding: 0; width: min(560px, 100%); max-width: 100%; max-height: 92vh; margin: auto auto 0; border-radius: 24px 24px 0 0; background: var(--card); color: var(--fg); overflow: auto; }
+dialog::backdrop { background: rgba(10, 14, 13, 0.45); }
+.sheet { display: grid; gap: 14px; padding: 18px max(16px, env(safe-area-inset-left, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-right, 0px)); }
+.sheethead { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+#sheet .sheethead { position: sticky; top: 0; z-index: 1; background: var(--card); margin: -18px -2px 0; padding: 14px 2px 8px; }
+#sheet .sheethead h3 { flex: 1; text-align: center; }
+.chip.more { color: var(--accent); border-style: dashed; }
+.x { border: 0; background: var(--card2); border-radius: 999px; width: 40px; height: 40px; display: grid; place-items: center; flex: none; }
+.seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--card2); border-radius: 12px; padding: 3px; gap: 3px; }
+.seg button { border: 0; background: none; border-radius: 9px; min-height: 40px; font-weight: 600; color: var(--fg2); }
+.seg button[aria-pressed="true"] { background: var(--card); color: var(--fg); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
+.amount { display: flex; align-items: baseline; gap: 6px; border-bottom: 2px solid var(--line); padding-bottom: 4px; }
+.amount:focus-within { border-bottom-color: var(--accent); }
+.amount span { font-family: var(--num); font-size: 1.6rem; color: var(--muted); }
+.amount input { border: 0; outline: 0; background: none; font-family: var(--num); font-variant-numeric: tabular-nums; font-size: 2.4rem; font-weight: 650; width: 100%; min-width: 0; color: var(--fg); padding: 0; }
+.field { display: grid; gap: 6px; }
+.field[hidden], .toggle[hidden], .two[hidden], .seg[hidden] { display: none; }
+.lab { font-size: 0.82rem; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; min-height: 40px; padding: 0 14px; font-size: 0.92rem; }
+.chip[aria-pressed="true"] { background: var(--fg); color: var(--card); border-color: var(--fg); font-weight: 600; }
+.chip.recent { background: var(--accent-tint); border-color: transparent; }
+.inp { width: 100%; min-width: 0; font: inherit; color: var(--fg); background: var(--card); border: 1px solid var(--line); border-radius: 12px; min-height: 44px; padding: 8px 12px; }
+.toggle { display: flex; align-items: center; gap: 10px; font-size: 0.95rem; min-height: 40px; }
+.toggle input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
+.hint { font-size: 0.82rem; color: var(--muted); }
+.hint:empty { display: none; }
+.msg { font-size: 0.88rem; color: var(--warn); }
+.msg:empty { display: none; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(86px + env(safe-area-inset-bottom, 0px)); background: var(--fg); color: var(--card); border-radius: 14px; padding: 10px 14px; display: flex; gap: 14px; align-items: center; z-index: 9; width: max-content; max-width: calc(100% - 32px); font-size: 0.92rem; }
+.toast button { border: 0; background: none; color: inherit; font-weight: 700; text-decoration: underline; padding: 4px 0; }
+.group { display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: end; }
+.items { display: grid; gap: 10px; }
+.item { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 6px; padding-bottom: 10px; border-bottom: 1px dashed var(--line); }
+.preview { background: var(--card2); border-radius: 14px; padding: 12px; font-size: 0.9rem; display: grid; gap: 4px; color: var(--fg2); }
+.preview b { color: var(--fg); font-weight: 650; }
+footer { display: grid; gap: 8px; font-size: 0.82rem; color: var(--muted); padding: 4px 2px 0; }
+/* tabs, log controls */
+.tabs { position: sticky; top: 0; z-index: 4; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; padding: 3px; background: var(--card2); border-radius: 12px; box-shadow: 0 0 0 6px var(--bg); }
+.tabs button { border: 0; background: none; border-radius: 9px; min-height: 40px; font-weight: 650; color: var(--fg2); }
+.tabs button[aria-selected="true"] { background: var(--card); color: var(--fg); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
+.view[hidden], .monthnav[hidden] { display: none; }
+.chiprow { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0; scrollbar-width: none; }
+.chiprow::-webkit-scrollbar { display: none; }
+.chiprow .chip { flex: none; }
+.monthhead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; width: 100%; border: 0; border-bottom: 1px solid var(--line); background: none; padding: 14px 0 8px; text-align: left; font-weight: 700; }
+.monthhead .small { font-weight: 500; color: var(--muted); text-align: right; }
+.monthhead .mname { white-space: nowrap; }
+.monthhead .chev { display: inline-block; width: 1em; color: var(--muted); transition: transform 0.15s; }
+.monthhead[aria-expanded="true"] .chev { transform: rotate(90deg); }
+.more { justify-self: center; margin-top: 10px; }
+.big.mid { font-size: 2rem; }
+.datechips { display: flex; gap: 8px; }
+.datechips[hidden] { display: none; }
+.inp:disabled { opacity: 0.6; }
+footer ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+</style>
+
+<div class="app">
+  <header class="top">
+    <div class="brand">Money Notes</div>
+    <nav class="monthnav" id="monthNav" aria-label="Month">
+      <button type="button" id="prev" aria-label="Previous month"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+      <button type="button" id="monthLabel">This month</button>
+      <button type="button" id="next" aria-label="Next month"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+    </nav>
+  </header>
+  <div class="tabs" role="tablist" aria-label="Views">
+    <button type="button" role="tab" id="tabMonth" aria-controls="viewMonth" aria-selected="true">Month</button>
+    <button type="button" role="tab" id="tabLog" aria-controls="viewLog" aria-selected="false">Log</button>
+    <button type="button" role="tab" id="tabMoney" aria-controls="viewMoney" aria-selected="false">Money</button>
+  </div>
+  <div id="sync" class="sync" role="status">Loading your entries…</div>
+  <section id="nudges" class="stack" aria-label="To do" hidden></section>
+
+  <div id="viewMonth" class="stack view" role="tabpanel" aria-labelledby="tabMonth">
+    <section class="card" aria-labelledby="heroLabel">
+      <div>
+        <div class="label" id="heroLabel">This month so far</div>
+        <div class="big" id="trueCost">S$0</div>
+      </div>
+      <div class="lines" id="heroLines"></div>
+      <div class="stats">
+        <div><div class="label">Income</div><div class="v" id="income">S$0</div></div>
+        <div><div class="label">Saved</div><div class="v" id="saved">S$0</div></div>
+        <div><div class="label">Paid out</div><div class="v" id="paid">S$0</div></div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="ownHead" id="ownCard" hidden>
+      <div class="sechead"><h2 id="ownHead">On your own</h2><span class="small muted" id="ownSince"></span></div>
+      <div class="big mid" id="ownBig">S$0</div>
+      <div class="lines" id="ownLines"></div>
+      <div class="stats">
+        <div><div class="label">You earned</div><div class="v" id="ownEarned">S$0</div></div>
+        <div><div class="label">True cost</div><div class="v" id="ownCost">S$0</div></div>
+        <div><div class="label">Parents gave</div><div class="v" id="ownHelp">S$0</div></div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="typHead" id="typicalCard" hidden>
+      <div class="sechead"><h2 id="typHead">Next month, roughly</h2></div>
+      <div class="big mid" id="typBig">S$0</div>
+      <div class="lines" id="typLines"></div>
+      <div id="typBars" class="bars"></div>
+      <p class="hint">Rent and other monthly costs, prepaid things for the days they cover, and your everyday spending from the last 30 days at the same pace. One-offs are left out.</p>
+    </section>
+
+    <section class="card" aria-labelledby="catsHead">
+      <div class="sechead"><h2 id="catsHead">Where it went</h2></div>
+      <p class="hint" id="fixedSplit"></p>
+      <div id="cats" class="bars"></div>
+    </section>
+
+    <section class="card" aria-labelledby="trendHead" id="trendCard" hidden>
+      <div class="sechead"><h2 id="trendHead">Last 6 months</h2></div>
+      <div id="trend"></div>
+    </section>
+  </div>
+
+  <div id="viewLog" class="stack view" role="tabpanel" aria-labelledby="tabLog" hidden>
+    <section class="card" aria-labelledby="entriesHead" id="entriesCard">
+      <input class="inp" type="search" id="q" placeholder="Search notes, categories, amounts" autocomplete="off" aria-label="Search everything you logged">
+      <div class="chiprow" id="logChips" role="group" aria-label="Show"></div>
+      <div class="sechead"><h2 id="entriesHead">Log</h2><span class="small muted" id="logCount"></span></div>
+      <div id="entries" class="list"></div>
+    </section>
+  </div>
+
+  <div id="viewMoney" class="stack view" role="tabpanel" aria-labelledby="tabMoney" hidden>
+    <section class="card" aria-labelledby="acctHead">
+      <div class="sechead"><h2 id="acctHead">Money on hand</h2></div>
+      <div id="accts" class="accts"></div>
+      <p class="hint" id="runway"></p>
+      <p class="hint">Count your cash and check your balances now and then. Whatever you forgot to log shows up, so the totals stay true.</p>
+    </section>
+
+    <section class="card" aria-labelledby="guessHead">
+      <div class="sechead"><h2 id="guessHead">What you don't log</h2></div>
+      <p class="hint">When a count or a bank total shows spending you didn't log, count it as:</p>
+      <div class="two">
+        <div class="field"><label class="lab" for="guessCash">From cash</label><select class="inp" id="guessCash"></select></div>
+        <div class="field"><label class="lab" for="guessBank">From the bank</label><select class="inp" id="guessBank"></select></div>
+      </div>
+      <p class="hint">It stays marked as an estimate, hatched in the bars.</p>
+    </section>
+
+    <section class="card" aria-labelledby="fixedHead">
+      <div class="sechead"><h2 id="fixedHead">Every month</h2><span class="small muted" id="fixedTotal"></span></div>
+      <div id="recurring" class="list"></div>
+    </section>
+
+    <section class="card" id="removedCard" hidden>
+      <details><summary id="removedHead">Removed</summary><div id="removed" class="list"></div></details>
+    </section>
+  </div>
+
+  <footer>
+    <details>
+      <summary>How the numbers work</summary>
+      <ul>
+        <li>True cost counts rent and other monthly items in full each month, and anything prepaid (a dance term, a membership) spread over the days it covers, leaving out paused days.</li>
+        <li>Something your parents paid directly counts in true cost, but not in paid out or against what you saved.</li>
+        <li>Paid out is what actually left your wallet and bank that month. A refundable deposit is paid out but isn't counted as spending.</li>
+        <li>Saved is income minus true cost.</li>
+        <li>On your own is what you'd have if your parents had given you nothing: what you earned (cash from family left out) minus the full true cost, including what they paid directly. A deposit isn't counted, since it comes back.</li>
+        <li>On a day you counted or checked a balance, the sheet asks whether what you add is already in that number.</li>
+        <li>Next month, roughly, uses next month's rent and other monthly costs, what you prepaid for the days it covers, and your last 30 days of everyday spending. Rent or bills you log by hand count only for the stretch they're for, never as a daily pace. Anything marked One-off is left out of it.</li>
+        <li>Things you added on the day you caught up on your first month, marked as already in that day's count, are spread from the day you arrived to that day, since that's when they happened. Give one its real date and it counts on that day instead.</li>
+        <li>Rent paid for a month ahead (December's rent paid in November) is logged as prepaid for that month, so it counts in the month it's for. If you also have rent under Every month, the one you logged by hand replaces it for that month, so it's never counted twice.</li>
+        <li>The cash pace in Money on hand is day-to-day spending only: food, top-ups and small things. Rent, prepaid things like a training plan, and one-offs are big payments, shown apart.</li>
+        <li>Not logged is the gap between two counts of the same account, or what's left of a total from your banking app after what you logged, spread over the days it covers.</li>
+        <li>EZ-Link top-ups are moves, not spending. What the card drops by between two balance checks counts as Transport.</li>
+      </ul>
+    </details>
+    <p>Saved in this page's private store. Removing an entry hides it, and nothing is erased.</p>
+    <div class="btns"><button type="button" class="btn ghost small" id="catchupLink" hidden>Catch up on your first month</button><a class="btn ghost small" id="sheetLink" hidden target="_blank" rel="noopener">Open your sheet</a><button type="button" class="btn ghost small" id="exportBtn" hidden>Download a copy (CSV)</button></div>
+  </footer>
+</div>
+
+<button type="button" class="fab" id="addBtn"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Add</button>
+
+<dialog id="sheet" aria-labelledby="sheetTitle">
+  <form class="sheet" id="form" novalidate>
+    <div class="sheethead"><button type="button" class="x" id="closeSheet" aria-label="Close"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button><h3 id="sheetTitle">Add</h3><button type="submit" class="btn small" id="saveBtn">Save</button></div>
+    <div class="seg" role="group" aria-label="Kind" id="kinds">
+      <button type="button" data-kind="expense" aria-pressed="true">Spent</button>
+      <button type="button" data-kind="income" aria-pressed="false">Got</button>
+      <button type="button" data-kind="transfer" aria-pressed="false">Moved</button>
+      <button type="button" data-kind="check" aria-pressed="false">Counted</button>
+    </div>
+    <p class="hint" id="kindHint"></p>
+    <div class="field" id="recentField" hidden><div class="lab">Again</div><div class="chips" id="recentChips"></div></div>
+    <div class="field"><div class="lab" id="amountLab" hidden>In your wallet</div><div class="amount"><span>S$</span><input id="amount" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0.00" aria-label="Amount in Singapore dollars"></div></div>
+    <div class="field" id="pileField" hidden><label class="lab" for="pile">Still in your cash pile</label><input class="inp" id="pile" inputmode="decimal" autocomplete="off" placeholder="S$, if any"><p class="hint" id="pileHint"></p></div>
+    <div class="field" id="catField"><div class="lab" id="catLab">What for</div><div class="chips" id="catChips"></div></div>
+    <div class="field" id="acctField"><div class="lab" id="acctLab">Paid with</div><div class="chips" id="acctChips"></div></div>
+    <div class="field" id="toField" hidden><div class="lab">To</div><div class="chips" id="toChips"></div></div>
+    <label class="toggle" id="earlyRow" hidden><input type="checkbox" id="early"> <span id="earlyText">Already in the count you made that day</span></label>
+    <div class="field" id="cardField" hidden><label class="lab" for="cardBefore">On the card before this top-up (optional)</label><input class="inp" id="cardBefore" inputmode="decimal" autocomplete="off" placeholder="S$"><p class="hint">Lets the app work out what your rides cost since the last check.</p></div>
+    <label class="toggle" id="repeatRow"><input type="checkbox" id="repeat"> Every month (rent, phone plan, salary)</label>
+    <div class="field" id="scopeField" hidden><div class="lab">Change</div><div class="chips" id="scopeChips"></div></div>
+    <label class="toggle" id="aheadRow" hidden><input type="checkbox" id="ahead"> Paid ahead (each payment is for the month after)</label>
+    <label class="toggle" id="oneoffRow" hidden><input type="checkbox" id="oneoff"> One-off (leave it out of a normal month)</label>
+    <label class="toggle" id="prepaidRow"><input type="checkbox" id="prepaid"> Prepaid for a stretch of time (a dance term, a membership)</label>
+    <div class="field" id="coverField" hidden>
+      <div class="lab">Covers</div>
+      <div class="chips" id="coverChips"></div>
+      <div class="two">
+        <div class="field"><label class="lab" for="ppFrom">Starts</label><input class="inp" type="date" id="ppFrom"></div>
+        <div class="field"><label class="lab" for="ppUntil">Ends</label><input class="inp" type="date" id="ppUntil"></div>
+      </div>
+      <div class="list" id="ppPauses"></div>
+      <div class="two" id="pauseForm" hidden>
+        <div class="field"><label class="lab" for="pauseFrom">Pause from</label><input class="inp" type="date" id="pauseFrom"></div>
+        <div class="field"><label class="lab" for="pauseBack">Back on</label><input class="inp" type="date" id="pauseBack"></div>
+      </div>
+      <div class="btns"><button type="button" class="btn ghost small" id="pauseAdd">Add a pause</button><button type="button" class="btn ghost small" id="extendBtn" hidden>Pay more to extend it</button></div>
+      <p class="hint" id="coverHint"></p>
+    </div>
+    <div class="field" id="dateField"><label class="lab" for="date" id="dateLab">Date</label><input class="inp" type="date" id="date">
+      <div class="datechips" id="dateChips"><button type="button" class="chip" data-ago="0">Today</button><button type="button" class="chip" data-ago="1">Yesterday</button></div></div>
+    <div class="field"><label class="lab" for="note">Note</label><input class="inp" type="text" id="note" maxlength="120" placeholder="Optional" autocomplete="off"></div>
+    <p class="msg" id="formMsg" role="alert"></p>
+    <div class="btns"><button type="button" class="btn danger" id="delBtn" hidden>Remove</button></div>
+  </form>
+</dialog>
+
+<dialog id="catchup" aria-labelledby="cuTitle">
+  <form class="sheet" id="cuForm" novalidate>
+    <div class="sheethead"><h3 id="cuTitle">Your first month, roughly</h3><button type="button" class="x" id="closeCu" aria-label="Close"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+    <p class="hint">Fill in what you know and skip the rest. Nothing is saved until you tap the button at the bottom, and the box above it shows what everything adds up to.</p>
+    <div class="field"><label class="lab" for="cuArrival">You arrived on</label><input class="inp" type="date" id="cuArrival"></div>
+    <div class="group">
+      <h2>Cash</h2>
+      <p class="hint">The cash your parents gave you, plus any of your own. It never goes through your bank, so it's counted on its own.</p>
+      <div class="field"><label class="lab" for="cuCashIn">Cash you arrived with</label><input class="inp" id="cuCashIn" inputmode="decimal" placeholder="S$"></div>
+      <div class="two">
+        <div class="field"><label class="lab" for="cuCashLeft">In your wallet now</label><input class="inp" id="cuCashLeft" inputmode="decimal" placeholder="Count it"></div>
+        <div class="field"><label class="lab" for="cuPile">Still in your cash pile</label><input class="inp" id="cuPile" inputmode="decimal" placeholder="Count it"></div>
+      </div>
+      <div class="field"><label class="lab" for="cuAtm">Taken out at ATMs since you arrived, if any</label><input class="inp" id="cuAtm" inputmode="decimal" placeholder="S$"></div>
+    </div>
+    <div class="group">
+      <h2>EZ-Link card</h2>
+      <p class="hint">Top-ups only move money onto the card. Your rides are what the card used up.</p>
+      <div class="field"><label class="lab" for="cuEzIn">Topped up since you arrived (the app's history), plus any value it came with</label><input class="inp" id="cuEzIn" inputmode="decimal" placeholder="S$"></div>
+      <div class="two">
+        <div class="field"><label class="lab" for="cuEzFrom">Topped up with</label><select class="inp" id="cuEzFrom"><option value="cash" selected>Cash, mostly</option><option value="bank">Bank, mostly</option></select></div>
+        <div class="field"><label class="lab" for="cuEzNow">On the card now</label><input class="inp" id="cuEzNow" inputmode="decimal" placeholder="S$"></div>
+      </div>
+    </div>
+    <div class="group">
+      <h2>Bank</h2>
+      <p class="hint">Your salary account. One total from your banking app covers everything you don't remember.</p>
+      <div class="field"><label class="lab" for="cuBankOut">Everything that went out since you arrived (card, transfers, ATM)</label><input class="inp" id="cuBankOut" inputmode="decimal" placeholder="S$"></div>
+      <div class="field"><label class="lab" for="cuBankBal">Balance today, so later checks catch what you forget to log</label><input class="inp" id="cuBankBal" inputmode="decimal" placeholder="S$, optional"></div>
+    </div>
+    <div class="group">
+      <h2>Rent and deposit</h2>
+      <div class="two">
+        <div class="field"><label class="lab" for="cuRent">Rent per month</label><input class="inp" id="cuRent" inputmode="decimal" placeholder="S$"></div>
+        <div class="field"><label class="lab" for="cuDeposit">Deposit (you get it back)</label><input class="inp" id="cuDeposit" inputmode="decimal" placeholder="S$"></div>
+      </div>
+      <div class="field"><label class="lab" for="cuRentWho">The deposit and the rent so far were paid by</label><select class="inp" id="cuRentWho"><option value="family" selected>My parents, directly</option><option value="cash">Me, in cash</option><option value="bank">Me, from my bank</option></select></div>
+      <div class="two">
+        <div class="field"><label class="lab" for="cuFamUntil">Rent paid up to</label><input class="inp" type="date" id="cuFamUntil"></div>
+        <div class="field"><label class="lab" for="cuFamPaid">Rent paid in all, if you know</label><input class="inp" id="cuFamPaid" inputmode="decimal" placeholder="S$"></div>
+      </div>
+      <div class="field"><label class="lab" for="cuRentDate">Your next rent payment</label><input class="inp" type="date" id="cuRentDate"></div>
+      <p class="hint">From then on it comes out of your bank every month. Paying before the month starts counts as paid ahead.</p>
+    </div>
+    <div class="group">
+      <h2>Salary</h2>
+      <div class="two">
+        <div class="field"><label class="lab" for="cuPay0">Paid so far (your first, part-month pay)</label><input class="inp" id="cuPay0" inputmode="decimal" placeholder="S$"></div>
+        <div class="field"><label class="lab" for="cuPay0Date">Paid on</label><input class="inp" type="date" id="cuPay0Date"></div>
+      </div>
+      <div class="two">
+        <div class="field"><label class="lab" for="cuPay">Monthly salary</label><input class="inp" id="cuPay" inputmode="decimal" placeholder="S$"></div>
+        <div class="field"><label class="lab" for="cuPayDate">Next payday</label><input class="inp" type="date" id="cuPayDate"></div>
+      </div>
+      <div class="two">
+        <div class="field"><label class="lab" for="cuPay2">After probation, if it goes up</label><input class="inp" id="cuPay2" inputmode="decimal" placeholder="S$"></div>
+        <div class="field"><label class="lab" for="cuPay2Date">First paid on</label><input class="inp" type="date" id="cuPay2Date"></div>
+      </div>
+    </div>
+    <div class="preview" id="cuPreview" aria-live="polite"></div>
+    <p class="msg" id="cuMsg" role="alert"></p>
+    <div class="btns"><button type="submit" class="btn" id="cuSave">Add my first month</button></div>
+    <p class="hint">Anything else from your first month, like BJJ or a dance term? Add it afterwards with Add, using the date you paid. It comes out of "Not logged" by itself.</p>
+  </form>
+</dialog>
+
+<script>
+(() => {
+  'use strict';
+
+  // ---------- categories and accounts ----------
+  const SPEND = [
+    ['eating', 'Eating out'], ['groceries', 'Groceries'], ['transport', 'Transport'], ['rent', 'Rent & home'],
+    ['bills', 'Bills & phone'], ['dance', 'Dance'], ['fitness', 'BJJ & gym'], ['social', 'Going out'],
+    ['shopping', 'Shopping'], ['health', 'Health'], ['travel', 'Travel'], ['family', 'Family & gifts'],
+    ['setup', 'Moving in'], ['deposit', 'Deposit (refundable)'], ['other', 'Other'],
+  ];
+  const INCOME = [['salary', 'Salary'], ['family-in', 'From family'], ['refund', 'Refund'], ['other-in', 'Other']];
+  const ACCOUNTS = [['bank', 'Bank'], ['cash', 'Cash'], ['ezlink', 'EZ-Link']];
+  // What an account dropping between two checks counts as: on the EZ-Link card, that's rides.
+  const GAP_CATEGORY = { bank: 'untracked', cash: 'untracked', ezlink: 'transport' };
+  // Who can pay for something. Parents paying directly never touches your own money.
+  const PAYERS = [...ACCOUNTS, ['family', 'Parents']];
+  const NAME = Object.fromEntries([...SPEND, ...INCOME, ...PAYERS, ['untracked', 'Not logged'], ['found', 'More than expected']]);
+  const COVERS = [['4w', '4 weeks'], ['12w', '12 weeks'], ['3m', '3 months'], ['6m', '6 months'], ['12m', '1 year']];
+  const FIXED = new Set(['rent', 'bills']);   // fixed even when logged by hand
+  const ONE_OFF = new Set(['setup']);         // left out of the typical month
+  const NOT_COST = new Set(['deposit']);      // paid out, but not spending
+  // Categories gathered the way you'd ask about them ("how much on food?").
+  const GROUPS = [
+    ['home', 'Home', ['rent', 'bills']],
+    ['food', 'Food', ['eating', 'groceries']],
+    ['training', 'Training', ['fitness', 'dance']],
+    ['transport', 'Getting around', ['transport']],
+    ['fun', 'Going out & shopping', ['social', 'shopping', 'travel']],
+    ['other', 'Other', ['health', 'family', 'setup', 'other']],
+    ['untracked', 'Not logged', ['untracked']],
+  ];
+  const GROUP_OF = Object.fromEntries(GROUPS.flatMap(([g, , cats]) => cats.map((c) => [c, g])));
+  // What spending you didn't log can be counted as, instead of "Not logged".
+  const GUESSES = [['', 'Not logged'], ['eating', 'Eating out'], ['groceries', 'Groceries'], ['social', 'Going out'], ['shopping', 'Shopping'], ['other', 'Other']];
+  const KIND_HINT = {
+    expense: '',
+    income: 'Salary, money from family, refunds.',
+    transfer: 'ATM withdrawals, cash you pay into the bank, and EZ-Link top-ups. Not spending.',
+    check: 'Your cash, or the balance in your banking app. A gap with what you logged shows as "Not logged".',
+  };
+
+  // ---------- dates: YYYY-MM-DD strings on the local calendar ----------
+  const pad = (n) => String(n).padStart(2, '0');
+  const localISO = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const todayISO = () => localISO(new Date());
+  const monthOf = (iso) => iso.slice(0, 7);
+  const ymIndex = (ym) => Number(ym.slice(0, 4)) * 12 + Number(ym.slice(5, 7)) - 1;
+  const ymFromIndex = (i) => `${Math.floor(i / 12)}-${pad((i % 12) + 1)}`;
+  const shiftMonth = (ym, n) => ymFromIndex(ymIndex(ym) + n);
+  const daysIn = (ym) => new Date(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0)).getUTCDate();
+  const monthEnd = (ym) => `${ym}-${pad(daysIn(ym))}`;
+  const dayNum = (iso) => Math.round(Date.parse(`${iso}T00:00:00Z`) / 864e5);
+  const fromDayNum = (n) => new Date(n * 864e5).toISOString().slice(0, 10);
+  const addDays = (iso, n) => fromDayNum(dayNum(iso) + n);
+  const addMonths = (iso, n) => { const ym = shiftMonth(monthOf(iso), n); return `${ym}-${pad(Math.min(Number(iso.slice(8, 10)), daysIn(ym)))}`; };
+  // The last day of a stretch starting on `from`: '12w' is 12 weeks, '3m' is 3 months.
+  const coverEnd = (from, key) => (key.endsWith('w') ? addDays(from, Number(key.slice(0, -1)) * 7 - 1) : addDays(addMonths(from, Number(key.slice(0, -1))), -1));
+  const isISO = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s || '') && !Number.isNaN(Date.parse(`${s}T00:00:00Z`));
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const monthName = (ym) => `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
+  const monthShort = (ym) => `${MONTHS[Number(ym.slice(5, 7)) - 1].slice(0, 3)} ${ym.slice(0, 4)}`;
+  const mon = (ym) => MONTHS[Number(ym.slice(5, 7)) - 1].slice(0, 3);
+  const shortDay = (iso) => `${Number(iso.slice(8, 10))} ${mon(iso.slice(0, 7))}`;
+  const dayLabel = (iso) => `${WEEKDAYS[new Date(`${iso}T00:00:00Z`).getUTCDay()]} ${shortDay(iso)}`;
+
+  // ---------- money ----------
+  const num2 = new Intl.NumberFormat('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const num0 = new Intl.NumberFormat('en-SG', { maximumFractionDigits: 0 });
+  function money(n, whole = false) {
+    const r = whole ? Math.round(n) : Math.round(n * 100) / 100;
+    if (!r) return whole ? 'S$0' : 'S$0.00';
+    return `${r < 0 ? '−' : ''}S$${(whole ? num0 : num2).format(Math.abs(r))}`;
+  }
+  const pct = (x) => (x > 0 && x < 0.005 ? '<1%' : `${Math.round(x * 100)}%`);
+  // A note worth showing under its category (not "Salary" under Salary).
+  const showNote = (note, cat) => !!note && note.trim().toLowerCase() !== String(NAME[cat] || cat || '').toLowerCase();
+  const round2 = (n) => Math.round(n * 100) / 100;
+  // "12.50", "12,50" and "1,200" all read the way they're meant.
+  function parseAmount(s) {
+    let t = String(s ?? '').trim().replace(/[^\d.,]/g, '');
+    if (!t) return NaN;
+    if (t.includes('.')) t = t.replace(/,/g, '');
+    else if (/,\d{1,2}$/.test(t)) t = t.replace(',', '.');
+    else t = t.replace(/,/g, '');
+    const n = Number(t);
+    return Number.isFinite(n) ? round2(n) : NaN;
+  }
+  const uid = () => `e${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+  const nowStamp = () => new Date().toISOString();
+
+  // ---------- records: every field always present, so a merge-write never leaves a stale one ----------
+  // pile: for a cash count, the part of it in the cash pile at home (the rest is in the wallet).
+  // from/until: the stretch a prepaid thing covers (or unlogged spending is spread over); pauses: [{from, until}] inside it.
+  // early: on a day you counted, this happened before the count (it's already in that number).
+  // oneoff: left out of a normal month. group: payments of one prepaid thing (a trial, then the plan).
+  // moved: this copy was re-dated into another month (so it isn't offered back under Removed).
+  const ENTRY = { id: '', kind: 'expense', amount: 0, pile: 0, early: false, oneoff: false, group: '', moved: '', date: '', account: 'bank', to: '', category: '', from: '', until: '', pauses: [], note: '', created_at: '', updated_at: '', deleted: false };
+  // advance: each payment is made in the month before the one it covers (rent paid ahead).
+  // overrides: month -> amount, for a month that differed (a part-month salary, a one-off rent change).
+  const MONTHLY = { id: '', kind: 'expense', amount: 0, category: '', account: 'bank', day: 1, start: '', end: '', advance: false, overrides: {}, note: '', created_at: '', updated_at: '', deleted: false };
+  const shape = (base, o) => Object.fromEntries(Object.entries(base).map(([k, d]) => { const v = o[k] ?? d; return [k, Array.isArray(v) ? v.map((x) => ({ ...x })) : v && typeof v === 'object' ? { ...v } : v]; }));
+  const monthAmount = (r, ym) => (r.overrides && r.overrides[ym] != null ? Number(r.overrides[ym]) : Number(r.amount) || 0);
+
+  // ---------- local storage, for conveniences and the unsent queue ----------
+  const local = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* kept in memory for this visit */ } },
+  };
+
+  // ---------- state ----------
+  const S = {
+    months: {}, recurring: {}, savedSettings: {},
+    got: { months: false, recurring: false, settings: false },
+    view: monthOf(todayISO()), filter: '',
+    link: null, status: 'loading', // loading | ready | unlinked | lost
+    writes: 0, loadedAt: 0, sheetUrl: '',
+    pending: local.get('mn:pending', []),
+    unsub: [], retries: 0, slow: false, loadTimer: 0,
+    // views: the tab, the log's search, chip, open months and page sizes, the groups opened in bars
+    tab: local.get('mn:tab', 'month'), q: '', logChip: 'all', logOpen: new Set([monthOf(todayISO())]), logLimit: {}, filterMonth: '',
+    openCats: new Set(), openNext: new Set(),
+  };
+  if (!Array.isArray(S.pending)) S.pending = [];
+  const savePending = () => local.set('mn:pending', S.pending);
+
+  const stampOf = (x) => String((x && x.updated_at) || '');
+  const newer = (a, b) => (!a ? b : stampOf(b) > stampOf(a) || (stampOf(b) === stampOf(a) && a.deleted && !b.deleted) ? b : a);
+
+  // Saved entries merged with the ones still waiting to save (those win).
+  function allEntries(withDeleted = false) {
+    const out = new Map();
+    for (const m of Object.values(S.months)) for (const e of Object.values((m && m.entries) || {})) if (e && e.id && e.kind && isISO(e.date)) out.set(e.id, newer(out.get(e.id), e));
+    for (const p of S.pending) if (p.type === 'entry') out.set(p.entry.id, p.entry);
+    const list = [...out.values()];
+    return withDeleted ? list : list.filter((e) => !e.deleted);
+  }
+  function monthlyItems(withDeleted = false) {
+    const out = new Map(Object.entries(S.recurring));
+    for (const p of S.pending) if (p.type === 'recurring') out.set(p.def.id, p.def);
+    const list = [...out.values()].filter((r) => r && r.id && /^\d{4}-\d{2}$/.test(r.start || ''));
+    return withDeleted ? list : list.filter((r) => !r.deleted);
+  }
+  function settings() {
+    const st = { ...S.savedSettings };
+    for (const p of S.pending) if (p.type === 'settings') Object.assign(st, p.patch);
+    return st;
+  }
+
+  // ---------- the model ----------
+  // The payments of a monthly item for the months it covers, up to `lastCovered`. One paid ahead
+  // is paid in the month before the month it covers.
+  function paymentDates(r, lastCovered) {
+    const out = [];
+    const stop = r.end && r.end < lastCovered ? r.end : lastCovered;
+    for (let i = ymIndex(r.start), n = 0; i <= ymIndex(stop) && n < 1200; i++, n++) {
+      const covers = ymFromIndex(i);
+      const paidYm = r.advance ? ymFromIndex(i - 1) : covers;
+      out.push({ covers, date: `${paidYm}-${pad(Math.min(Number(r.day) || 1, daysIn(paidYm)))}` });
+    }
+    return out;
+  }
+  // Monthly items become dated entries: every payment made up to the end of `lastYm`.
+  function occurrences(lastYm) {
+    const out = [];
+    for (const r of monthlyItems()) {
+      for (const p of paymentDates(r, r.advance ? shiftMonth(lastYm, 1) : lastYm)) {
+        out.push({ ...ENTRY, id: `${r.id}@${p.covers}`, rec: r, kind: r.kind, amount: monthAmount(r, p.covers), category: r.category, account: r.account, date: p.date, covers: r.advance ? p.covers : '', note: r.note || '' });
+      }
+    }
+    return out;
+  }
+
+  const byTime = (x, y) => x.date.localeCompare(y.date) || String(x.created_at || '').localeCompare(String(y.created_at || ''));
+  // Is entry e after count c? On the count's own day, only what was added after the count, and
+  // not marked as already in it.
+  const after = (e, c) => e.date > c.date || (e.date === c.date && !e.early && String(e.created_at || '') > String(c.created_at || ''));
+
+  function flowsFor(account, list) {
+    const out = [];
+    for (const e of list) {
+      const a = Number(e.amount) || 0;
+      if ((e.kind === 'expense' || e.kind === 'transfer') && e.account === account) out.push({ e, delta: -a });
+      if (e.kind === 'income' && e.account === account) out.push({ e, delta: a });
+      if (e.kind === 'transfer' && e.to === account) out.push({ e, delta: a });
+    }
+    return out;
+  }
+
+  const guessFor = (acct) => { const g = (settings().guess || {})[acct]; return GUESSES.some(([v]) => v && v === g) ? g : ''; };
+  // Each count is compared with the one before it. Less money than expected is spending you
+  // didn't log, spread over the days between the counts.
+  function reconcile(list) {
+    const gaps = [];
+    for (const [acct] of ACCOUNTS) {
+      const checks = list.filter((e) => e.kind === 'check' && e.account === acct).sort(byTime);
+      const flows = flowsFor(acct, list);
+      for (let i = 1; i < checks.length; i++) {
+        const a = checks[i - 1];
+        const b = checks[i];
+        const net = flows.filter((f) => after(f.e, a) && !after(f.e, b)).reduce((sum, f) => sum + f.delta, 0);
+        const gap = round2(Number(a.amount) + net - Number(b.amount));
+        const base = { ...ENTRY, id: `gap-${b.id}`, virtual: true, account: acct, date: b.date, created_at: b.created_at, a, b };
+        const guess = GAP_CATEGORY[acct] === 'untracked' ? guessFor(acct) : '';
+        if (gap >= 0.01) gaps.push({ ...base, kind: 'expense', category: guess || GAP_CATEGORY[acct], estimated: !!guess, amount: gap, from: a.date < b.date ? addDays(a.date, 1) : b.date, until: b.date });
+        else if (gap <= -0.01) gaps.push({ ...base, kind: 'income', category: 'found', amount: -gap });
+      }
+    }
+    return gaps;
+  }
+
+  // Paused days inside from..until, as day numbers.
+  function offDays(from, until, pauses) {
+    const off = new Set();
+    const d0 = dayNum(from);
+    const d1 = dayNum(until);
+    for (const p of pauses || []) {
+      if (!isISO(p.from) || !isISO(p.until)) continue;
+      for (let d = Math.max(d0, dayNum(p.from)); d <= Math.min(d1, dayNum(p.until)); d++) off.add(d);
+    }
+    return off;
+  }
+  const activeDays = (from, until, pauses) => dayNum(until) - dayNum(from) + 1 - offDays(from, until, pauses).size;
+  // An amount spread evenly over the active days from..until (paused days get nothing), as month -> share.
+  function spread(amount, from, until, pauses = []) {
+    const d0 = dayNum(from);
+    const d1 = dayNum(until);
+    const off = offDays(from, until, pauses);
+    const active = d1 - d0 + 1 - off.size;
+    if (!(d1 > d0) || active <= 0) return { [monthOf(from)]: amount };
+    const out = {};
+    for (let cur = d0; cur <= d1;) {
+      const ym = monthOf(fromDayNum(cur));
+      const end = Math.min(dayNum(monthEnd(ym)), d1);
+      let n = 0;
+      for (let d = cur; d <= end; d++) if (!off.has(d)) n++;
+      if (n) out[ym] = (out[ym] || 0) + (amount * n) / active;
+      cur = end + 1;
+    }
+    return out;
+  }
+  const spreads = new Map();
+  function spreadOf(e) {
+    const key = `${e.amount}|${e.from}|${e.until}|${JSON.stringify(e.pauses || [])}`;
+    if (!spreads.has(key)) { if (spreads.size > 500) spreads.clear(); spreads.set(key, spread(Number(e.amount) || 0, e.from, e.until, e.pauses)); }
+    return spreads.get(key);
+  }
+  const hasRange = (e) => !!e.from && !!e.until && e.until > e.from;
+  // Prepaid: paid once for a stretch of time (a dance term, a membership, rent your parents covered).
+  const isPrepaid = (e) => e.kind === 'expense' && !e.virtual && !e.backlog && e.category !== 'untracked' && hasRange(e);
+  // Spread: spending you didn't log, spread over the days it happened in.
+  const isSpread = (e) => e.kind === 'expense' && !isPrepaid(e) && hasRange(e);
+  // What an expense counts in one month: a paid-ahead monthly item in the month it covers, a
+  // prepaid or spread amount by its active days, anything else in the month it's dated.
+  function shareIn(e, ym) {
+    const a = Number(e.amount) || 0;
+    if (e.covers) return e.covers === ym ? a : 0;
+    if (hasRange(e)) return spreadOf(e)[ym] || 0;
+    return monthOf(e.date) === ym ? a : 0;
+  }
+  // Paid out: the whole amount in the month it left your money.
+  const paidIn = (e, ym) => (isPrepaid(e) || e.covers ? (monthOf(e.date) === ym ? Number(e.amount) || 0 : 0) : shareIn(e, ym));
+
+  // What you added on the day you caught up, marked as already in that day's count, happened
+  // somewhere between arriving and that day. It's spread over those days (a copy; the saved entry
+  // keeps its plain date). Give one its real date and it counts on that day instead.
+  function backfill(list) {
+    const st = settings();
+    const day = catchupDay();
+    if (!isISO(st.arrival) || !isISO(day) || st.arrival >= day) return list;
+    return list.map((e) => (e.kind === 'expense' && e.early && e.date === day && !hasRange(e) && !NOT_COST.has(e.category)
+      ? { ...e, orig: e, backlog: true, from: st.arrival, until: day } : e));
+  }
+
+  // A monthly cost you log by hand for one month, like rent paid ahead in cash, replaces that
+  // month's payment of the monthly item, so the month never counts it twice: same category,
+  // prepaid for that month, and between half and double the monthly amount.
+  function handPaid(r, ym, real) {
+    const amt = r && r.kind === 'expense' ? monthAmount(r, ym) : 0;
+    if (!(amt > 0)) return null;
+    return real.find((e) => isPrepaid(e) && e.category === r.category && shareIn(e, ym) >= 0.5 * amt && shareIn(e, ym) <= 2 * amt) || null;
+  }
+
+  function world() {
+    const today = todayISO();
+    const real = backfill(allEntries());
+    const occ = occurrences(monthOf(today)).filter((o) => !handPaid(o.rec, o.covers || monthOf(o.date), real));
+    const known = [...real, ...occ.filter((o) => o.date <= today)];
+    return { today, real, occ, known, gaps: [...reconcile(known), ...remainders(known)] };
+  }
+
+  // A total from your banking app covers everything that left the account over a stretch. What
+  // you log for those days comes out of it, and the rest is spending you didn't log.
+  function remainders(known) {
+    const out = [];
+    for (const t of known.filter((e) => e.kind === 'total')) {
+      const end = { date: t.until, created_at: t.created_at };
+      const logged = known.reduce((n, e) => n + (e !== t && (e.kind === 'expense' || e.kind === 'transfer') && e.account === t.account && e.date >= t.from && !after(e, end) ? Number(e.amount) || 0 : 0), 0);
+      const rest = round2(Number(t.amount) - logged);
+      const base = { ...ENTRY, id: `rest-${t.id}`, virtual: true, total: t, account: t.account, date: t.until, created_at: t.created_at };
+      const guess = guessFor(t.account);
+      if (rest >= 0.01) out.push({ ...base, kind: 'expense', category: guess || 'untracked', estimated: !!guess, amount: rest, from: t.from, until: t.until });
+      else if (rest <= -0.01) out.push({ ...base, kind: 'income', category: 'found', amount: -rest });
+    }
+    return out;
+  }
+
+  function monthSummary(ym, W) {
+    const items = [];
+    const cats = {};
+    const est = {};
+    let cost = 0, paid = 0, income = 0, fixed = 0, daily = 0, oneOff = 0, deposits = 0, family = 0, gifts = 0, famDeposit = 0;
+    for (const e of [...W.real, ...W.occ, ...W.gaps]) {
+      if (e.kind === 'income') {
+        if (e.category !== 'found' && monthOf(e.date) === ym) { income += Number(e.amount) || 0; if (e.category === 'family-in') gifts += Number(e.amount) || 0; }
+        continue;
+      }
+      if (e.kind !== 'expense') continue;
+      if (e.date <= W.today && e.account !== 'family') paid += paidIn(e, ym);
+      const share = shareIn(e, ym);
+      if (!share) continue;
+      if (NOT_COST.has(e.category)) { deposits += share; if (e.account === 'family') famDeposit += share; continue; }
+      items.push({ e, share });
+      cost += share;
+      if (e.account === 'family') family += share; // a real cost, but not out of your money
+      cats[e.category] = (cats[e.category] || 0) + share;
+      if (e.estimated || e.category === 'untracked') est[e.category] = (est[e.category] || 0) + share;
+      if (e.rec || isPrepaid(e) || FIXED.has(e.category)) fixed += share;
+      else daily += share;
+      if (ONE_OFF.has(e.category) || e.oneoff) oneOff += share;
+    }
+    // On your own: what you earned (money from family left out) minus the full cost, your parents' share included.
+    const earned = income - gifts;
+    return { ym, cost, paid, income, saved: income - (cost - family), family, gifts, famDeposit, earned, own: earned - cost, cats, est, fixed, daily, oneOff, deposits, items };
+  }
+
+  // The first month to count from: the month you arrived, or the first thing you logged.
+  function firstMonth(W) {
+    const st = settings();
+    if (isISO(st.arrival)) return monthOf(st.arrival);
+    const dates = W.real.map((e) => e.date).sort();
+    return dates.length ? monthOf(dates[0]) : monthOf(W.today);
+  }
+
+  function balances(W) {
+    return ACCOUNTS.map(([acct, label]) => {
+      const checks = W.known.filter((e) => e.kind === 'check' && e.account === acct).sort(byTime);
+      const last = checks[checks.length - 1];
+      if (!last) return { acct, label, value: null };
+      const flows = flowsFor(acct, W.known).filter((f) => after(f.e, last));
+      const value = Number(last.amount) + flows.reduce((sum, f) => sum + f.delta, 0);
+      const pile = acct === 'cash' ? Number(last.pile) || 0 : 0; // what's logged since comes out of the wallet
+      return { acct, label, value, pile, wallet: value - pile, counted: last.date, since: flows.length, lastAmount: Number(last.amount) };
+    });
+  }
+
+  // The part of a spread amount that falls between a and b, by active days.
+  function shareBetween(e, a, b) {
+    const from = e.from > a ? e.from : a;
+    const until = e.until < b ? e.until : b;
+    if (until < from) return 0;
+    const all = activeDays(e.from, e.until, e.pauses);
+    return all > 0 ? ((Number(e.amount) || 0) * activeDays(from, until, e.pauses)) / all : 0;
+  }
+  const incomeIn = (ym) => monthlyItems().filter((r) => r.kind === 'income' && r.start <= ym && (!r.end || r.end >= ym)).reduce((n, r) => n + Number(r.amount), 0);
+  // Next month, roughly: its rent and other monthly costs, prepaid things for the days they cover
+  // in it, and everyday spending at the pace of the last 30 days. One-offs are left out.
+  function nextMonth(W) {
+    const today = W.today;
+    const ym = shiftMonth(monthOf(today), 1);
+    const st = settings();
+    const start = isISO(st.arrival) && st.arrival > addDays(today, -29) ? st.arrival : addDays(today, -29);
+    const days = dayNum(today) - dayNum(start) + 1;
+    if (days < 7) return null; // too little to go on
+    const cats = {};
+    const est = {};
+    const add = (c, v, e) => { if (!(v > 0.004)) return; cats[c] = (cats[c] || 0) + v; if (e) est[c] = (est[c] || 0) + v; };
+    for (const r of monthlyItems()) if (r.kind === 'expense' && !NOT_COST.has(r.category) && r.start <= ym && (!r.end || r.end >= ym) && !handPaid(r, ym, W.real)) add(r.category, monthAmount(r, ym));
+    for (const e of W.real) if (isPrepaid(e) && !NOT_COST.has(e.category)) add(e.category, shareIn(e, ym));
+    const scale = daysIn(ym) / days;
+    for (const e of [...W.real, ...W.occ.filter((o) => o.date <= today), ...W.gaps]) {
+      // Rent and bills logged by hand are for one month, not a daily pace.
+      if (e.kind !== 'expense' || e.rec || e.covers || isPrepaid(e) || FIXED.has(e.category) || NOT_COST.has(e.category) || ONE_OFF.has(e.category) || e.oneoff) continue;
+      const v = hasRange(e) ? shareBetween(e, start, today) : e.date >= start && e.date <= today ? Number(e.amount) || 0 : 0;
+      add(e.category, v * scale, e.estimated || e.category === 'untracked');
+    }
+    const income = incomeIn(ym);
+    let later = null;
+    for (const r of monthlyItems()) if (r.kind === 'income' && r.start > ym && incomeIn(r.start) !== income && (!later || r.start < later.ym)) later = { ym: r.start, income: incomeIn(r.start) };
+    return { ym, cost: Object.values(cats).reduce((n, v) => n + v, 0), cats, est, income, later, days };
+  }
+
+  // How long the cash lasts at your day-to-day pace over the last 4 weeks: food, EZ-Link top-ups and
+  // small things paid in cash, and the part of any unlogged gap that fell in those weeks. Rent,
+  // prepaid things and one-offs are lumps, not a pace: they're added up apart, as big payments.
+  function cashRunway(W) {
+    const cash = balances(W).find((b) => b.acct === 'cash');
+    if (!cash || cash.value == null || cash.value <= 0) return null;
+    const st = settings();
+    const start = isISO(st.arrival) && st.arrival > addDays(W.today, -27) ? st.arrival : addDays(W.today, -27);
+    const days = dayNum(W.today) - dayNum(start) + 1;
+    let out = 0;
+    let big = 0;
+    const bigCats = new Set();
+    for (const e of [...W.known, ...W.gaps]) {
+      // Cash paid into the bank is a move, not spending; a top-up is rides.
+      if (e.account !== 'cash' || !(e.kind === 'expense' || (e.kind === 'transfer' && e.to === 'ezlink'))) continue;
+      const v = (e.virtual || e.backlog) && hasRange(e) ? shareBetween(e, start, W.today) : e.date >= start && e.date <= W.today ? Number(e.amount) || 0 : 0;
+      if (!(v > 0.004)) continue;
+      if (e.kind === 'expense' && NOT_COST.has(e.category)) continue;
+      if (e.kind === 'expense' && (e.rec || e.covers || isPrepaid(e) || FIXED.has(e.category) || ONE_OFF.has(e.category) || e.oneoff)) { big += v; bigCats.add(NAME[e.category] || e.category); }
+      else out += v;
+    }
+    const rate = out / days;
+    if (days < 7 || !(rate >= 1)) return null;
+    return { rate, days, big, bigCats: [...bigCats], value: cash.value, until: addDays(W.today, Math.floor(cash.value / rate)) };
+  }
+
+  // ---------- DOM helpers (text nodes only) ----------
+  const $ = (id) => document.getElementById(id);
+  function h(tag, props, ...kids) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(props || {})) {
+      if (v == null || v === false) continue;
+      if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else if (k === 'class') el.className = v;
+      else el.setAttribute(k, v === true ? '' : String(v));
+    }
+    for (const kid of kids.flat(Infinity)) if (kid != null && kid !== false) el.append(kid instanceof Node ? kid : String(kid));
+    return el;
+  }
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  function s(tag, attrs, ...kids) {
+    const el = document.createElementNS(SVGNS, tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null) continue;
+      if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, String(v));
+    }
+    for (const kid of kids.flat(Infinity)) if (kid != null && kid !== false) el.append(kid instanceof Node ? kid : String(kid));
+    return el;
+  }
+  const fill = (el, ...kids) => el.replaceChildren(...kids.flat(Infinity).filter((k) => k != null && k !== false));
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  let toastTimer = 0;
+  function toast(text, action, onAction) {
+    document.querySelector('.toast')?.remove();
+    clearTimeout(toastTimer);
+    const t = h('div', { class: 'toast', role: 'status' }, h('span', null, text),
+      action ? h('button', { type: 'button', onclick: () => { t.remove(); onAction(); } }, action) : null);
+    document.body.append(t);
+    toastTimer = setTimeout(() => t.remove(), 6000);
+  }
+
+  // ---------- render ----------
+  let renderQueued = false;
+  function scheduleRender() {
+    if (renderQueued) return;
+    renderQueued = true;
+    requestAnimationFrame(() => { renderQueued = false; render(); });
+  }
+
+  function render() {
+    const W = world();
+    const now = monthOf(W.today);
+    if (S.view > now) S.view = now;
+    const sum = monthSummary(S.view, W);
+    $('monthLabel').textContent = S.view === now ? 'This month' : monthShort(S.view);
+    $('monthLabel').setAttribute('aria-label', S.view === now ? `Showing ${monthName(now)}` : `Showing ${monthName(S.view)}. Go to this month`);
+    $('next').disabled = S.view >= now;
+    renderTabs();
+    renderSync();
+    renderNudges(W);
+    renderHero(sum, W);
+    renderOwn(W);
+    renderNext(W);
+    renderCats(sum);
+    renderTrend(W);
+    renderLog(W, sum);
+    renderAccounts(W);
+    renderGuess();
+    renderMonthly(W);
+    renderRemoved();
+  }
+
+  // ---------- tabs ----------
+  const TABS = ['month', 'log', 'money'];
+  const tabId = (tab) => tab[0].toUpperCase() + tab.slice(1);
+  function renderTabs() {
+    if (!TABS.includes(S.tab)) S.tab = 'month';
+    for (const tab of TABS) {
+      $(`tab${tabId(tab)}`).setAttribute('aria-selected', String(S.tab === tab));
+      $(`view${tabId(tab)}`).hidden = S.tab !== tab;
+    }
+    $('monthNav').hidden = S.tab !== 'month';
+  }
+  function setTab(tab) {
+    S.tab = TABS.includes(tab) ? tab : 'month';
+    local.set('mn:tab', S.tab);
+    render();
+    window.scrollTo({ top: 0 });
+  }
+
+  function renderSync() {
+    const waiting = S.pending.filter((p) => !p.failed).length;
+    const failed = S.pending.filter((p) => p.failed).length;
+    const kids = [];
+    if (S.status === 'unlinked') kids.push(h('span', null, 'Link this phone to your sheet: copy the link in Setup!B4 of your Money Notes sheet and paste it here.'), linkForm());
+    else if (S.status === 'lost') kids.push(h('span', null, "This phone's link to your sheet stopped working, usually because the token was changed. Paste the new link from Setup!B4."), linkForm());
+    else if (S.status === 'loading' && S.slow) kids.push(h('span', null, "Can't reach your saved entries yet. What's shown may be out of date."));
+    else if (S.status === 'loading' && !waiting) kids.push(h('span', null, 'Loading your entries…'));
+    if (waiting) kids.push(h('span', null, `${waiting} ${waiting === 1 ? 'change' : 'changes'} waiting to save, kept on this phone.`));
+    if (failed) kids.push(h('span', null, `${failed} couldn't be saved and ${failed === 1 ? 'is' : 'are'} kept on this phone.`), h('button', { type: 'button', onclick: retryFailed }, 'Try again'));
+    fill($('sync'), kids);
+  }
+
+  function renderNudges(W) {
+    const kids = [];
+    const st = settings();
+    if (S.status === 'ready' && S.got.settings && !st.caughtUp && !st.skipped) {
+      kids.push(h('div', { class: 'nudge' },
+        h('h3', null, 'Catch up on your first month'),
+        h('p', { class: 'small' }, 'Count your cash, look up one total in your banking app, and add the big things you remember. Your first month becomes real numbers.'),
+        h('div', { class: 'btns' }, h('button', { type: 'button', class: 'btn', onclick: openCatchup }, 'Start'),
+          h('button', { type: 'button', class: 'btn ghost', onclick: () => { saveSettings({ skipped: true }); toast('Skipped. You can still catch up from the bottom of the page.'); } }, 'Skip'))));
+    }
+    $('catchupLink').hidden = !(S.status === 'ready' && st.skipped && !st.caughtUp);
+    if (S.status === 'ready' && st.caughtUp && st.caught_up_at && !st.bigThingsDone) {
+      kids.push(h('div', { class: 'nudge' },
+        h('h3', null, 'Anything else from your first month?'),
+        h('p', { class: 'small' }, 'BJJ, a dance term, furniture: add each one here. It opens on the day of your first count, already in that count, and comes out of "Not logged" by itself. Change the date if you know it.'),
+        h('div', { class: 'btns' },
+          h('button', { type: 'button', class: 'btn', onclick: () => openSheet({ date: catchupDay() || todayISO(), early: true }) }, 'Add one'),
+          h('button', { type: 'button', class: 'btn ghost', onclick: () => saveSettings({ bigThingsDone: true }) }, "That's all"))));
+    }
+    const bal = balances(W);
+    const cash = bal.find((b) => b.acct === 'cash');
+    const ez = bal.find((b) => b.acct === 'ezlink');
+    if (S.status === 'ready' && (st.caughtUp || st.skipped) && cash.value != null && dayNum(W.today) - dayNum(cash.counted) >= 7 && (cash.lastAmount >= 20 || cash.since > 0)) {
+      kids.push(h('div', { class: 'nudge warn' },
+        h('h3', null, `Last cash count: ${dayLabel(cash.counted)}`),
+        h('p', { class: 'small' }, 'Count your wallet. The cash pile only needs a recount if you took some out. Anything you forgot to log shows up, so the month stays true.'),
+        h('div', { class: 'btns' }, h('button', { type: 'button', class: 'btn', onclick: () => openSheet({ kind: 'check', account: 'cash' }) }, 'Count cash'),
+          ez.value != null ? h('button', { type: 'button', class: 'btn ghost', onclick: () => openSheet({ kind: 'check', account: 'ezlink' }) }, 'Check EZ-Link') : null)));
+    }
+    fill($('nudges'), kids);
+    $('nudges').hidden = !kids.length;
+  }
+
+  function renderHero(sum, W) {
+    const now = monthOf(W.today);
+    const cur = S.view === now;
+    $('heroLabel').textContent = cur ? `${MONTHS[Number(now.slice(5, 7)) - 1]} so far` : `True cost of ${monthName(S.view)}`;
+    $('trueCost').textContent = money(sum.cost, true);
+    $('income').textContent = money(sum.income, true);
+    $('saved').textContent = money(sum.saved, true);
+    $('saved').className = `v${sum.cost >= 0.5 || sum.income >= 0.5 ? (sum.saved >= 0 ? ' pos' : ' neg') : ''}`;
+    $('paid').textContent = money(sum.paid, true);
+    const lines = [];
+    if (cur && sum.cost >= 0.5) {
+      const day = Number(W.today.slice(8, 10));
+      const pace = sum.fixed + sum.oneOff + ((sum.daily - sum.oneOff) / day) * daysIn(now);
+      let x = `On pace for about ${money(pace, true)} by ${shortDay(monthEnd(now))}`;
+      if (sum.income > 0) { const left = sum.income - (pace - sum.family); x += left >= 0 ? `, which keeps about ${money(left, true)} (${pct(left / sum.income)}) of your income.` : `, ${money(-left, true)} more than your income.`; }
+      else x += '. No income logged this month yet.';
+      lines.push(x);
+    } else if (sum.cost >= 0.5) {
+      lines.push(sum.income > 0 ? (sum.saved >= 0 ? `You kept ${pct(sum.saved / sum.income)} of your income.` : `You spent ${money(-sum.saved, true)} more than came in.`) : 'No income logged in this month.');
+    } else {
+      lines.push(cur ? 'Log what you pay and this shows what the month really costs: rent and monthly bills in full, and anything prepaid spread over the time it covers.' : 'Nothing logged in this month.');
+    }
+    if (sum.family >= 0.5) lines.push(`Your parents paid ${money(sum.family, true)} of it directly, so that part isn't counted against what you saved.`);
+    if ((sum.family >= 0.5 || sum.gifts >= 0.5) && (sum.cost >= 0.5 || sum.earned >= 0.5)) {
+      lines.push(`On your own: ${money(sum.earned, true)} earned, minus the full ${money(sum.cost, true)}, ${sum.own >= 0 ? `leaves ${money(sum.own, true)}` : `is ${money(-sum.own, true)} short`}${cur ? ' so far' : ''}.`);
+    }
+    fill($('heroLines'), lines.map((x) => h('p', null, x)));
+  }
+
+  // Since you arrived, as if your parents had given nothing: what you earned minus everything it
+  // cost, rent they paid included. Runs up to the month you're looking at.
+  function renderOwn(W) {
+    const now = monthOf(W.today);
+    const first = firstMonth(W);
+    const sums = [];
+    for (let ym = first, n = 0; ym <= S.view && n < 600; ym = shiftMonth(ym, 1), n++) sums.push(monthSummary(ym, W));
+    const add = (k) => sums.reduce((n, x) => n + x[k], 0);
+    // Pay due later this month isn't earned yet.
+    const due = S.view === now ? W.occ.filter((o) => o.kind === 'income' && o.category !== 'family-in' && monthOf(o.date) === now && o.date > W.today).reduce((n, o) => n + (Number(o.amount) || 0), 0) : 0;
+    const earned = add('earned') - due, cost = add('cost'), gifts = add('gifts'), family = add('family'), dep = add('famDeposit');
+    const help = gifts + family;
+    const show = sums.length > 0 && (help >= 0.5 || dep >= 0.5) && (earned >= 0.5 || cost >= 0.5);
+    $('ownCard').hidden = !show;
+    if (!show) return;
+    const st = settings();
+    const start = isISO(st.arrival) && monthOf(st.arrival) === first ? st.arrival : `${first}-01`;
+    const end = S.view === now ? W.today : monthEnd(S.view);
+    const left = earned - cost;
+    $('ownSince').textContent = `${shortDay(start)} to ${shortDay(end)}`;
+    $('ownBig').textContent = money(left, true);
+    $('ownBig').className = `big mid${left >= 0 ? '' : ' neg'}`;
+    $('ownEarned').textContent = money(earned, true);
+    $('ownCost').textContent = money(cost, true);
+    $('ownHelp').textContent = money(help, true);
+    const lines = [];
+    lines.push(left >= 0
+      ? `If your parents had given you nothing, you'd have about ${money(left, true)} left of what you earned${earned >= 0.5 ? ` (${pct(left / earned)})` : ''}.`
+      : `If your parents had given you nothing, you'd be about ${money(-left, true)} short: everything cost more than you earned.`);
+    const parts = [gifts >= 0.5 ? `${money(gifts, true)} in cash` : '', family >= 0.5 ? `${money(family, true)} they paid directly, like rent` : ''].filter(Boolean);
+    if (parts.length) lines.push(`Their help so far: ${parts.join(' and ')}.${dep >= 0.5 ? ` The ${money(dep, true)} deposit isn't counted, since it comes back to you.` : ''}`);
+    else if (dep >= 0.5) lines.push(`They paid the ${money(dep, true)} deposit, which isn't counted, since it comes back to you.`);
+    fill($('ownLines'), lines.map((x) => h('p', null, x)));
+  }
+
+  // Bars by group (Food, Home, ...), each opening to its categories. est is the estimated part,
+  // drawn hatched. With onCat, a category opens the Log on what went into it.
+  function groupBars(el, cats, est, openSet, onCat) {
+    const total = Object.values(cats).reduce((n, v) => n + v, 0);
+    const groups = GROUPS.map(([g, label, list]) => {
+      const items = list.map((c) => ({ c, v: cats[c] || 0, e: Math.min(est[c] || 0, cats[c] || 0) })).filter((x) => x.v >= 0.5).sort((a, b) => b.v - a.v);
+      return { g, label, items, v: items.reduce((n, x) => n + x.v, 0), e: items.reduce((n, x) => n + x.e, 0) };
+    }).filter((x) => x.v >= 0.5).sort((a, b) => b.v - a.v);
+    if (!groups.length) return false;
+    const top = groups[0].v;
+    const track = (v, e) => {
+      const solid = h('span', { class: 'fill' });
+      solid.style.width = `${((v - e) / top) * 100}%`;
+      const hatched = h('span', { class: 'fill est' });
+      hatched.style.width = `${(e / top) * 100}%`;
+      return h('span', { class: 'track', 'aria-hidden': 'true' }, v - e >= 0.5 ? solid : null, e >= 0.5 ? hatched : null);
+    };
+    const estText = (v, e) => (e >= 0.5 ? h('span', { class: 'est' }, e >= v - 0.5 ? 'estimated' : `${money(e, true)} estimated`) : null);
+    fill(el, groups.map((G) => {
+      const single = G.items.length === 1;
+      const rows = G.items.map((x) => h(onCat ? 'button' : 'div', { type: onCat ? 'button' : null, class: 'bar cat', 'aria-pressed': onCat ? String(S.filter === x.c) : null, onclick: onCat ? () => onCat(x.c) : null },
+        h('span', null, NAME[x.c] || x.c, h('span', { class: 'pct' }, pct(x.v / total)), estText(x.v, x.e)),
+        h('span', { class: 'amt' }, money(x.v, true)),
+        track(x.v, x.e)));
+      const sub = h('div', { class: 'sub', hidden: single || !openSet.has(G.g) ? true : null }, rows);
+      const head = h('button', {
+        type: 'button', class: 'bar group', 'aria-expanded': single ? null : String(openSet.has(G.g)),
+        onclick: () => {
+          if (single) { if (onCat) onCat(G.items[0].c); return; }
+          if (openSet.has(G.g)) openSet.delete(G.g); else openSet.add(G.g);
+          sub.hidden = !openSet.has(G.g);
+          head.setAttribute('aria-expanded', String(openSet.has(G.g)));
+        },
+      },
+        h('span', null, h('span', { class: 'name' }, G.label), h('span', { class: 'pct' }, pct(G.v / total)), estText(G.v, G.e), single ? null : h('span', { class: 'chev', 'aria-hidden': 'true' }, ' ›')),
+        h('span', { class: 'amt' }, money(G.v, true)),
+        track(G.v, G.e));
+      return h('div', { class: 'grp' }, head, sub);
+    }));
+    return true;
+  }
+
+  function renderNext(W) {
+    const N = nextMonth(W);
+    const show = !!N && N.cost >= 0.5;
+    $('typicalCard').hidden = !show;
+    if (!show) return;
+    const name = MONTHS[Number(N.ym.slice(5, 7)) - 1];
+    $('typHead').textContent = `${name}, roughly`;
+    $('typBig').textContent = money(N.cost, true);
+    const lines = [];
+    if (N.income > 0) {
+      const keep = N.income - N.cost;
+      lines.push(keep >= 0 ? `You'd keep about ${money(keep, true)} of the ${money(N.income, true)} coming in (${pct(keep / N.income)}).` : `About ${money(-keep, true)} more than the ${money(N.income, true)} coming in.`);
+    } else lines.push(`No income set for ${name} yet. Add your salary under Every month, in Money.`);
+    if (N.later && N.later.income > 0) {
+      const keep = N.later.income - N.cost;
+      lines.push(`From ${monthName(N.later.ym)}, with ${money(N.later.income, true)} coming in: about ${money(keep, true)} (${pct(keep / N.later.income)}).`);
+    }
+    const food = (N.cats.eating || 0) + (N.cats.groceries || 0);
+    const foodEst = (N.est.eating || 0) + (N.est.groceries || 0);
+    if (food >= 0.5) lines.push(`Food comes to about ${money(food, true)} a month${foodEst >= 0.5 ? `, ${money(foodEst, true)} of it estimated from cash you didn't log` : ''}.`);
+    fill($('typLines'), lines.map((x) => h('p', null, x)));
+    groupBars($('typBars'), N.cats, N.est, S.openNext, null);
+  }
+
+  function renderCats(sum) {
+    $('fixedSplit').textContent = sum.cost >= 0.5 ? `${money(sum.fixed, true)} fixed, ${money(sum.daily, true)} day to day.` : '';
+    const deposit = sum.deposits >= 0.5 ? h('p', { class: 'hint' }, `Not counted: ${money(sum.deposits, true)} deposit, since you get it back.`) : null;
+    const cats = Object.fromEntries(Object.entries(sum.cats).filter(([, v]) => v >= 0.5));
+    if (!groupBars($('cats'), cats, sum.est, S.openCats, (c) => setFilter(c))) {
+      fill($('cats'), h('p', { class: 'empty' }, 'Where your money goes shows here once you log something.'), deposit);
+      return;
+    }
+    $('cats').append(...[deposit, h('p', { class: 'hint' }, 'Tap a group to open it, or a category to see what went into it.')].filter(Boolean));
+  }
+  // A category of the month shown in Where it went opens in the Log.
+  function setFilter(k) {
+    S.filter = k;
+    S.filterMonth = S.view;
+    setTab(k ? 'log' : S.tab);
+  }
+
+  function renderTrend(W) {
+    const now = monthOf(W.today);
+    const sums = Array.from({ length: 6 }, (_, i) => monthSummary(shiftMonth(S.view, i - 5), W));
+    const empty = (x) => x.cost < 0.5 && x.income < 0.5;
+    while (sums.length && empty(sums[0])) sums.shift(); // months before you started
+    $('trendCard').hidden = !sums.length;
+    if (!sums.length) return;
+    $('trendHead').textContent = sums.length === 6 ? 'Last 6 months' : 'Month by month';
+    const months = sums.map((x) => x.ym);
+    const VW = 340, VH = 176, L = 34, R = 6, T = 20, B = 24;
+    const max = Math.max(1, ...sums.map((x) => Math.max(x.cost, x.income)));
+    const step = [50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000, 20000, 50000].find((st) => max / st <= 4) || 100000;
+    const top = Math.ceil(max / step) * step;
+    const y = (v) => VH - B - (v / top) * (VH - B - T);
+    const slot = (VW - L - R) / months.length;
+    const bw = Math.min(24, slot - 14);
+    const ticks = [];
+    for (let v = 0; v <= top + 0.5; v += step) ticks.push(v);
+    const tip = h('div', { class: 'tip', hidden: true });
+    let svg = null;
+    const show = (i) => {
+      const x = sums[i];
+      fill(tip, h('div', null, h('b', null, monthName(x.ym))), h('div', null, `True cost ${money(x.cost, true)}`), h('div', null, `Income ${money(x.income, true)} · saved ${money(x.saved, true)}`));
+      const box = svg.getBoundingClientRect();
+      const cx = ((L + slot * i + slot / 2) / VW) * box.width;
+      tip.style.left = `${Math.min(Math.max(cx, 90), box.width - 90)}px`;
+      tip.hidden = false;
+    };
+    svg = s('svg', { viewBox: `0 0 ${VW} ${VH}`, class: 'chart', role: 'img', 'aria-label': `True cost by month: ${sums.map((x) => `${monthName(x.ym)} ${money(x.cost, true)}`).join(', ')}` },
+      ticks.map((v) => [
+        s('line', { class: 'ch-grid', x1: L, x2: VW - R, y1: y(v), y2: y(v) }),
+        s('text', { class: 'ch-axis', x: L - 6, y: y(v) + 4, 'text-anchor': 'end' }, v >= 1000 ? `${v / 1000}k` : String(v)),
+      ]),
+      sums.map((x, i) => {
+        const cx = L + slot * i + slot / 2;
+        const base = VH - B;
+        const t = y(x.cost);
+        const r = Math.min(4, (base - t) / 2);
+        const x0 = cx - bw / 2;
+        const x1 = cx + bw / 2;
+        return [
+          x.cost >= 0.5 ? s('path', { class: `ch-bar${x.ym === S.view ? ' now' : ''}`, d: `M${x0},${base}V${t + r}Q${x0},${t} ${x0 + r},${t}H${x1 - r}Q${x1},${t} ${x1},${t + r}V${base}Z` }) : null,
+          x.income >= 0.5 ? s('line', { class: 'ch-in', x1: x0 - 5, x2: x1 + 5, y1: y(x.income), y2: y(x.income) }) : null,
+          x.ym === S.view && x.cost >= 0.5 ? s('text', { class: 'ch-val', x: cx, y: Math.max(11, x.income >= 0.5 && y(x.income) > t - 18 && y(x.income) < t + 4 ? y(x.income) - 8 : t - 6), 'text-anchor': 'middle' }, money(x.cost, true)) : null,
+          s('text', { class: 'ch-axis', x: cx, y: VH - 7, 'text-anchor': 'middle' }, mon(x.ym)),
+          s('rect', {
+            class: 'ch-hit', x: L + slot * i, y: 0, width: slot, height: VH,
+            onpointerenter: () => show(i), onpointerleave: () => { tip.hidden = true; },
+            onclick: () => { if (x.ym <= now) { S.view = x.ym; S.filter = ''; render(); } },
+          }, s('title', null, `${monthName(x.ym)}: true cost ${money(x.cost, true)}, income ${money(x.income, true)}`)),
+        ];
+      }));
+    const rows = sums.filter((x) => x.cost >= 0.5 || x.income >= 0.5).reverse();
+    fill($('trend'),
+      h('div', { class: 'chartbox' }, svg, tip),
+      h('div', { class: 'legend' }, h('span', null, h('span', { class: 'key' }), 'True cost'), h('span', null, h('span', { class: 'key line' }), 'Income')),
+      h('details', null, h('summary', null, 'Numbers'),
+        h('div', { class: 'list' }, rows.map((x) => h('div', { class: 'row' },
+          h('span', { class: 't' }, monthName(x.ym)),
+          h('span', { class: 's' }, `Income ${money(x.income, true)} · saved ${money(x.saved, true)} · paid out ${money(x.paid, true)}`),
+          h('span', { class: 'a' }, money(x.cost, true)))))));
+  }
+
+  const COUNT_WORDS = {
+    cash: { none: 'Not counted yet', first: 'Count cash', again: 'Count again', done: 'Counted' },
+    bank: { none: 'No balance yet', first: 'Add balance', again: 'Check again', done: 'Checked' },
+    ezlink: { none: 'No balance yet', first: 'Check balance', again: 'Check', done: 'Checked' },
+  };
+  function renderAccounts(W) {
+    fill($('accts'), balances(W).map((b) => {
+      const w = COUNT_WORDS[b.acct];
+      return h('div', { class: 'acct' },
+        h('span', { class: 'small muted' }, b.label),
+        b.value == null
+          ? h('span', { class: 'small' }, w.none)
+          : [h('span', { class: `v${b.value < 0 ? ' neg' : ''}` }, money(b.value)),
+             b.pile ? h('span', { class: 'small' }, `${money(b.wallet)} in your wallet, ${money(b.pile)} in the pile`) : null,
+             h('span', { class: 'small muted' }, `${w.done} ${dayLabel(b.counted)}${b.since ? `, plus ${b.since} ${b.since === 1 ? 'entry' : 'entries'} since` : ''}`)],
+        h('div', { class: 'btns' },
+          b.acct === 'ezlink' ? h('button', { type: 'button', class: 'btn ghost small', onclick: () => openSheet({ kind: 'transfer', account: local.get('mn:topup', 'cash'), to: 'ezlink' }) }, 'Top up') : null,
+          h('button', { type: 'button', class: 'btn ghost small', onclick: () => openSheet({ kind: 'check', account: b.acct }) }, b.value == null ? w.first : w.again)));
+    }));
+    const R = cashRunway(W);
+    $('runway').textContent = R ? [
+      `Day to day you spend about ${money(R.rate, true)} a day in cash (food, top-ups, small things). At that pace your ${money(R.value, true)} lasts until about ${shortDay(R.until)}${R.until.slice(0, 4) !== W.today.slice(0, 4) ? ` ${R.until.slice(0, 4)}` : ''}.`,
+      R.big >= 0.5 ? `Big payments aren't in that pace: ${money(R.big, true)} in the last ${R.days >= 28 ? '4 weeks' : `${R.days} days`} (${R.bigCats.join(', ')}).` : '',
+    ].filter(Boolean).join(' ') : '';
+  }
+
+  function renderGuess() {
+    const g = settings().guess || {};
+    for (const [id, acct] of [['guessCash', 'cash'], ['guessBank', 'bank']]) {
+      const el = $(id);
+      if (!el.options.length) fill(el, GUESSES.map(([v, l]) => h('option', { value: v }, l)));
+      if (document.activeElement !== el) el.value = guessFor(acct);
+    }
+  }
+
+  const ordinal = (d) => { const n = Number(d) || 1; const x = n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' })[n % 10] || 'th'; return `${n}${x}`; };
+  const payerText = (a) => (a === 'family' ? 'paid by your parents' : NAME[a]);
+  const pauseText = (pauses) => { const d = (pauses || []).reduce((n, p) => n + dayNum(p.until) - dayNum(p.from) + 1, 0); return d ? `paused ${d} day${d === 1 ? '' : 's'}` : ''; };
+  // The payments of one prepaid thing: a trial and the extension that turned it into a plan.
+  const groupMembers = (e) => allEntries().filter((x) => isPrepaid(x) && (x.group || x.id) === (e.group || e.id));
+  function renderMonthly(W) {
+    const now = monthOf(W.today);
+    // This month's items, plus any starting in the next three months (rent you'll start paying, a raise).
+    const defs = monthlyItems().filter((r) => r.start <= shiftMonth(now, 3) && (!r.end || r.end >= now))
+      .sort((a, b) => (a.kind === b.kind ? Number(b.amount) - Number(a.amount) : a.kind === 'income' ? 1 : -1));
+    const costs = defs.filter((r) => r.kind === 'expense' && r.start <= now).reduce((n, r) => n + Number(r.amount), 0);
+    $('fixedTotal').textContent = costs ? `${money(costs, true)} a month in costs` : '';
+    const rows = defs.map((r) => {
+      const amt = r.start <= now ? monthAmount(r, now) : Number(r.amount);
+      const usual = Math.abs(amt - Number(r.amount)) >= 0.005 ? `usually ${money(Number(r.amount))}` : '';
+      const next = paymentDates(r, shiftMonth(now, 4)).find((x) => x.date >= W.today && !handPaid(r, x.covers, W.real));
+      const byHand = [now, shiftMonth(now, 1)].filter((m) => r.start <= m && (!r.end || r.end >= m) && handPaid(r, m, W.real));
+      return h('button', { type: 'button', class: 'row', onclick: () => openSheet({ monthly: r, month: now }) },
+        h('span', { class: 't' }, r.note || NAME[r.category] || r.category),
+        h('span', { class: 's' }, [usual, showNote(r.note, r.category) ? NAME[r.category] : '', payerText(r.account), r.advance ? `paid ahead on the ${ordinal(r.day)}` : `on the ${ordinal(r.day)}`, r.start > now ? `starts ${monthName(r.start)}` : `since ${monthShort(r.start)}`, r.end ? `until ${monthShort(r.end)}` : '', byHand.length ? `${byHand.map((m) => MONTHS[Number(m.slice(5, 7)) - 1]).join(' and ')} logged by hand, so not counted twice` : '', next ? `next ${shortDay(next.date)}` : ''].filter(Boolean).join(' · ')),
+        h('span', { class: `a${r.kind === 'income' ? ' in' : ''}` }, `${r.kind === 'income' ? '+' : ''}${money(amt)}`));
+    });
+    // Prepaid and still running, a trial and its extension as one thing.
+    const first = `${now}-01`;
+    const byGroup = new Map();
+    for (const e of W.real) if (isPrepaid(e) && e.until >= first) { const g = e.group || e.id; if (!byGroup.has(g)) byGroup.set(g, []); byGroup.get(g).push(e); }
+    const runRows = [...byGroup.values()].map((ms) => ms.sort(byTime)).sort((a, b) => a[0].until.localeCompare(b[0].until)).map((ms) => {
+      const lead = ms[0];
+      const total = ms.reduce((n, m) => n + (Number(m.amount) || 0), 0);
+      const rate = (total / Math.max(1, activeDays(lead.from, lead.until, lead.pauses))) * 30.4375;
+      const title = ms.length > 1 ? [...ms].reverse().map((m) => (m.note || '').trim()).find((n) => n && n.length <= 40) || NAME[lead.category] : lead.note || NAME[lead.category];
+      return h('button', { type: 'button', class: 'row', onclick: () => openSheet({ entry: lead }) },
+        h('span', { class: 't' }, title),
+        h('span', { class: 's' }, [showNote(title, lead.category) ? NAME[lead.category] : '', lead.account === 'family' && !/parent/i.test(lead.note || '') ? payerText(lead.account) : '', `${shortDay(lead.from)} to ${shortDay(lead.until)}`, pauseText(lead.pauses), ms.length > 1 ? `${money(total, true)} in ${ms.length} payments` : '', `about ${money(rate, true)} a month`].filter(Boolean).join(' · ')),
+        h('span', { class: 'a' }, money(ms.reduce((n, m) => n + shareIn(m, now), 0))));
+    });
+    fill($('recurring'),
+      rows,
+      runRows.length ? [h('div', { class: 'day' }, 'Prepaid, still running'), runRows] : null,
+      !rows.length && !runRows.length ? h('p', { class: 'empty' }, 'Add rent, your phone plan or salary once with "Every month" switched on, and each month counts it by itself.') : null);
+  }
+
+  // Removed things stay in the store; they're listed here to bring back.
+  function renderRemoved() {
+    const gone = allEntries(true).filter((e) => e.deleted && !e.moved).sort((a, b) => stampOf(b).localeCompare(stampOf(a)));
+    const goneDefs = monthlyItems(true).filter((r) => r.deleted);
+    const n = gone.length + goneDefs.length;
+    $('removedCard').hidden = !n;
+    if (!n) return;
+    $('removedHead').textContent = `Removed (${n})`;
+    const row = (title, sub, restore) => h('div', { class: 'row' }, h('span', { class: 't' }, title), h('span', { class: 's' }, sub), h('span', { class: 'a' }, h('button', { type: 'button', class: 'btn ghost small', onclick: restore }, 'Restore')));
+    fill($('removed'),
+      goneDefs.map((r) => row(r.note || NAME[r.category], `Every month, ${money(Number(r.amount))}`, () => { queue({ type: 'recurring', def: shape(MONTHLY, { ...r, deleted: false, updated_at: nowStamp() }) }); toast('Restored.'); })),
+      gone.slice(0, 50).map((e) => row(e.note || NAME[e.category] || (e.kind === 'check' ? 'A count' : e.kind === 'transfer' ? 'A move' : 'An entry'), `${dayLabel(e.date)} · ${money(Number(e.amount))}`, () => { queue({ type: 'entry', entry: shape(ENTRY, { ...e, deleted: false, updated_at: nowStamp() }) }); toast('Restored.'); })));
+  }
+
+  // ---------- the log ----------
+  const LOG_CHIPS = [['all', 'All'], ...GROUPS.filter(([g]) => g !== 'untracked').map(([g, l]) => [g, l]), ['untracked', 'Not logged'], ['income', 'Income'], ['moves', 'Moves and counts']];
+  const logKind = (e) => (e.kind === 'income' ? 'income' : e.kind === 'expense' ? GROUP_OF[e.category] || 'other' : 'moves');
+  const haystack = (e) => [e.note, NAME[e.category], NAME[e.account], e.to ? NAME[e.to] : '', e.kind === 'transfer' ? 'moved top-up' : e.kind === 'check' ? 'counted balance' : e.kind === 'total' ? 'total' : '',
+    String(e.amount), num2.format(Number(e.amount) || 0), dayLabel(e.date), monthName(monthOf(e.date)), e.estimated ? 'estimated' : '', e.rec ? 'every month' : '', e.oneoff ? 'one-off' : ''].join(' ').toLowerCase();
+  function renderLog(W, sum) {
+    const now = monthOf(W.today);
+    const pendingIds = new Set(S.pending.filter((p) => p.type === 'entry').map((p) => p.entry.id));
+    const all = [...W.real, ...W.occ.filter((o) => o.date <= W.today), ...W.gaps];
+    const present = new Set(all.map(logKind));
+    fill($('logChips'), LOG_CHIPS.filter(([k]) => k === 'all' || present.has(k)).map(([k, l]) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(!S.filter && S.logChip === k), onclick: () => { S.logChip = k; S.filter = ''; S.logLimit = {}; render(); } }, l)));
+    // A category of one month, opened from Where it went: each item's share of that month.
+    if (S.filter) {
+      const ym = S.filterMonth || S.view;
+      const s = ym === sum.ym ? sum : monthSummary(ym, W);
+      const items = s.items.filter((i) => i.e.category === S.filter).sort((a, b) => -byTime(a.e, b.e));
+      const total = items.reduce((n, i) => n + i.share, 0);
+      $('entriesHead').textContent = `${NAME[S.filter] || S.filter} in ${monthName(ym)}`;
+      $('logCount').textContent = '';
+      fill($('entries'),
+        h('div', { class: 'filterbar' }, h('span', null, `${money(total)} from ${items.length} ${items.length === 1 ? 'item' : 'items'}`), h('button', { type: 'button', class: 'btn ghost small', onclick: () => { S.filter = ''; render(); } }, 'Show all')),
+        items.map((i) => entryRow(i.e, i.share, pendingIds)));
+      return;
+    }
+    const words = S.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const list = all.filter((e) => (S.logChip === 'all' || logKind(e) === S.logChip) && words.every((w) => haystack(e).includes(w))).sort((a, b) => -byTime(a, b));
+    const narrowed = words.length > 0 || S.logChip !== 'all';
+    $('entriesHead').textContent = words.length ? 'Found' : S.logChip !== 'all' ? (LOG_CHIPS.find(([k]) => k === S.logChip) || [, 'Log'])[1] : 'Log';
+    const spent = list.filter((e) => e.kind === 'expense').reduce((n, e) => n + (Number(e.amount) || 0), 0);
+    $('logCount').textContent = narrowed ? `${list.length} ${list.length === 1 ? 'entry' : 'entries'}${spent >= 0.005 ? ` · ${money(spent)} spent` : ''}` : '';
+    if (!list.length) {
+      fill($('entries'), h('p', { class: 'empty' }, words.length ? 'Nothing matches. Try fewer words.' : 'Nothing here yet. Tap Add for something you paid, got, moved or counted.'));
+      return;
+    }
+    const byMonth = new Map();
+    for (const e of list) { const m = monthOf(e.date); if (!byMonth.has(m)) byMonth.set(m, []); byMonth.get(m).push(e); }
+    const kids = [];
+    for (const [m, items] of byMonth) {
+      const open = narrowed || S.logOpen.has(m);
+      const label = [h('span', { class: 'mname' }, narrowed ? null : h('span', { class: 'chev', 'aria-hidden': 'true' }, '› '), monthName(m)), h('span', { class: 'small' }, `${items.length} ${items.length === 1 ? 'entry' : 'entries'}${narrowed ? '' : ` · ${money(monthSummary(m, W).cost, true)}`}`)];
+      kids.push(narrowed ? h('div', { class: 'monthhead' }, label)
+        : h('button', { type: 'button', class: 'monthhead', 'aria-expanded': String(open), onclick: () => { if (S.logOpen.has(m)) S.logOpen.delete(m); else S.logOpen.add(m); render(); } }, label));
+      if (!open) continue;
+      const key = narrowed ? '*' : m;
+      const limit = S.logLimit[key] || 25;
+      let day = '';
+      for (const e of items.slice(0, limit)) {
+        if (e.date !== day) { kids.push(h('div', { class: 'day' }, dayLabel(e.date))); day = e.date; }
+        kids.push(entryRow(e, null, pendingIds));
+      }
+      if (items.length > limit) kids.push(h('button', { type: 'button', class: 'btn ghost small more', onclick: () => { S.logLimit[key] = limit + 25; render(); } }, `Show ${Math.min(25, items.length - limit)} more`));
+    }
+    fill($('entries'), kids);
+  }
+
+  function entryRow(e, share, pendingIds) {
+    let title;
+    let amt;
+    let cls = '';
+    const bits = [];
+    if (e.kind === 'transfer') { title = e.note || (e.to === 'ezlink' ? 'EZ-Link top-up' : e.account === 'bank' && e.to === 'cash' ? 'ATM cash' : `${NAME[e.account]} to ${NAME[e.to]}`); bits.push(`Moved, ${NAME[e.account]} to ${NAME[e.to]}`); amt = money(e.amount); cls = ' flat'; }
+    else if (e.kind === 'check') { title = e.account === 'cash' ? 'Counted cash' : e.account === 'ezlink' ? 'EZ-Link balance' : 'Bank balance'; if (e.account === 'cash' && Number(e.pile) > 0) bits.push(`${money(e.amount - e.pile)} wallet, ${money(e.pile)} pile`); if (e.note) bits.push(e.note); amt = `= ${money(e.amount)}`; cls = ' flat'; }
+    else if (e.kind === 'total') { title = `${NAME[e.account]}, total out`; bits.push(`${shortDay(e.from)} to ${shortDay(e.until)}`); if (e.note) bits.push(e.note); amt = money(e.amount); cls = ' flat'; }
+    else if (e.virtual && e.total) {
+      title = NAME[e.category];
+      const span = `${shortDay(e.total.from)} to ${shortDay(e.total.until)}`;
+      if (e.kind === 'income') bits.push(`You logged ${money(e.amount)} more from the ${NAME[e.account].toLowerCase()} for ${span} than its total. Check that total.`);
+      else bits.push(`What's left of the ${NAME[e.account].toLowerCase()} total for ${span} after what you logged`);
+      if (e.estimated) bits.push('estimated');
+      if (share != null && Math.abs(share - e.amount) >= 0.005) bits.push(`share of ${money(e.amount)}`);
+      amt = e.kind === 'income' ? `+${money(e.amount)}` : money(share ?? e.amount);
+      cls = e.kind === 'income' ? ' flat' : '';
+    } else if (e.virtual) {
+      title = NAME[e.category];
+      if (e.kind === 'income') bits.push(e.account === 'ezlink' ? `More on the EZ-Link card than expected on ${dayLabel(e.b.date)}. A top-up you didn't log?` : `More ${e.account === 'cash' ? 'cash' : 'in the bank'} than expected on ${dayLabel(e.b.date)}. A withdrawal or income you didn't log?`);
+      else if (e.account === 'ezlink') bits.push(e.a.date === e.b.date ? `EZ-Link rides since your earlier check on ${dayLabel(e.b.date)}` : `EZ-Link rides between ${dayLabel(e.from)} and ${dayLabel(e.b.date)}`);
+      else bits.push(e.a.date === e.b.date ? `Between two counts on ${dayLabel(e.b.date)}` : `Between ${dayLabel(e.from)} and ${dayLabel(e.b.date)}`, NAME[e.account]);
+      if (e.estimated) bits.push('estimated, not logged');
+      if (share != null && Math.abs(share - e.amount) >= 0.005) bits.push(`share of ${money(e.amount)}`);
+      amt = e.kind === 'income' ? `+${money(e.amount)}` : money(share ?? e.amount);
+      cls = e.kind === 'income' ? ' flat' : '';
+    } else {
+      title = e.note || NAME[e.category] || e.category;
+      if (showNote(e.note, e.category)) bits.push(NAME[e.category] || e.category);
+      bits.push(payerText(e.account));
+      if (e.oneoff) bits.push('one-off');
+      if (e.rec) bits.push(e.rec.advance ? `every month, paid ahead for ${MONTHS[Number(e.covers.slice(5, 7)) - 1]}` : `every month, on the ${ordinal(e.rec.day)}`);
+      amt = e.kind === 'income' ? `+${money(e.amount)}` : money(share ?? e.amount);
+      if (e.kind === 'income') cls = ' in';
+    }
+    if (isPrepaid(e)) bits.push(share != null ? `share of ${money(e.amount)} paid ${shortDay(e.date)}` : [`covers ${shortDay(e.from)} to ${shortDay(e.until)}`, pauseText(e.pauses)].filter(Boolean).join(', '));
+    if (isSpread(e) && !e.virtual) bits.push(share != null ? `share of ${money(e.amount)} over ${shortDay(e.from)} to ${shortDay(e.until)}` : `spread over ${shortDay(e.from)} to ${shortDay(e.until)}`);
+    if (share == null && e.kind === 'expense' && hasRange(e) && monthOf(e.from) !== monthOf(e.until) && shareIn(e, monthOf(e.date)) >= 0.005) bits.push(`${money(shareIn(e, monthOf(e.date)))} of it in ${MONTHS[Number(e.date.slice(5, 7)) - 1]}`);
+    if (share != null && !e.rec && !isPrepaid(e) && !isSpread(e) && !e.virtual) bits.push(shortDay(e.date));
+    if (pendingIds.has(e.id)) bits.push('waiting to save');
+    const body = [h('span', { class: 't' }, title), bits.length ? h('span', { class: 's' }, bits.join(' · ')) : null, h('span', { class: `a${cls}` }, amt)];
+    if (e.virtual) return h('div', { class: 'row' }, body);
+    return h('button', { type: 'button', class: 'row', onclick: () => (e.rec ? openSheet({ monthly: e.rec, month: e.covers || monthOf(e.date) }) : openSheet({ entry: e })) }, body);
+  }
+
+  // ---------- the add / edit sheet ----------
+  // pp: the stretch a prepaid thing covers while the sheet is open; key is the picked length, or '' if typed.
+  const form = { kind: 'expense', category: 'eating', account: 'bank', to: 'cash', pp: { from: '', until: '', pauses: [], key: '' }, moreCats: false, editing: null, monthly: null };
+  const pausedDays = (pauses) => (pauses || []).reduce((n, p) => n + dayNum(p.until) - dayNum(p.from) + 1, 0);
+  const coverKey = (pp) => (COVERS.map(([k]) => k).find((k) => isISO(pp.from) && addDays(coverEnd(pp.from, k), pausedDays(pp.pauses)) === pp.until) || '');
+  function chipRow(el, options, value, onPick) {
+    fill(el, options.map(([v, label]) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(v === value), onclick: () => { onPick(v); paintSheet(); } }, label)));
+  }
+  // Most used categories first (last 60 days), so the usual one is already picked. One-off
+  // categories don't count towards that.
+  function usage() {
+    const since = addDays(todayISO(), -60);
+    const n = {};
+    for (const e of allEntries()) if (e.kind === 'expense' && e.date >= since && !e.from && !ONE_OFF.has(e.category) && !NOT_COST.has(e.category)) n[e.category] = (n[e.category] || 0) + 1;
+    return n;
+  }
+  // A category moves up only once it's used twice, so one-offs don't reshuffle the chips.
+  function spendOrder() {
+    const n = usage();
+    const score = (c) => (n[c] >= 2 ? n[c] : 0);
+    return SPEND.map((c, i) => [c, i]).sort((a, b) => score(b[0][0]) - score(a[0][0]) || a[1] - b[1]).map(([c]) => c);
+  }
+  function usualCategory() {
+    const n = usage();
+    const best = Object.entries(n).sort((a, b) => b[1] - a[1])[0];
+    return best && best[1] >= 2 ? best[0] : 'eating';
+  }
+  // Things bought twice or more lately, for one-tap repeats.
+  function recents() {
+    const since = addDays(todayISO(), -45);
+    const m = new Map();
+    for (const e of allEntries()) {
+      if (e.kind !== 'expense' || e.date < since || isPrepaid(e) || e.from) continue;
+      const k = `${e.category}|${e.amount}|${e.account}|${(e.note || '').trim().toLowerCase()}`;
+      const r = m.get(k) || { e, n: 0 };
+      r.n++;
+      if (e.date >= r.e.date) r.e = e;
+      m.set(k, r);
+    }
+    return [...m.values()].filter((r) => r.n >= 2).sort((a, b) => b.n - a.n || b.e.date.localeCompare(a.e.date)).slice(0, 4).map((r) => r.e);
+  }
+  const lastAccount = () => (local.get('mn:account', 'bank') === 'cash' ? 'cash' : 'bank');
+  const catchupDay = () => { const at = settings().caught_up_at; return at && !Number.isNaN(Date.parse(at)) ? localISO(new Date(at)) : ''; };
+  // The latest count or balance check, on this entry's date, for an account this entry touches.
+  // An entry saved before that check is already in it, so it needs no question.
+  function sameDayCheck(k, date, monthlyOn) {
+    if (!(k === 'expense' || k === 'income' || k === 'transfer') || monthlyOn || !isISO(date)) return null;
+    const accts = k === 'transfer' ? [form.account, form.to] : [form.account];
+    const checks = world().known.filter((c) => c.kind === 'check' && c.date === date && accts.includes(c.account)).sort(byTime);
+    const last = checks[checks.length - 1];
+    if (!last) return null;
+    if (form.editing && String(form.editing.created_at || '') <= String(last.created_at || '')) return null;
+    return last;
+  }
+  const prepaidPicked = () => form.kind === 'expense' && $('prepaid').checked && !$('repeat').checked && form.category !== 'untracked';
+
+  function paintSheet() {
+    const k = form.kind;
+    for (const b of $('kinds').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.kind === k));
+    // A bank total only takes a new amount or note.
+    const isTotal = k === 'total';
+    const ext = form.extendOf;
+    $('kinds').hidden = isTotal || !!ext;
+    $('acctField').hidden = isTotal;
+    $('dateField').hidden = isTotal;
+    if (isTotal) {
+      const t = form.editing;
+      $('kindHint').textContent = `Everything that left your ${NAME[t.account].toLowerCase()} from ${shortDay(t.from)} to ${shortDay(t.until)}, from your banking app. What you log for those days comes out of it, and the rest shows as "Not logged".`;
+      for (const id of ['recentField', 'catField', 'toField', 'cardField', 'earlyRow', 'oneoffRow', 'repeatRow', 'scopeField', 'aheadRow', 'prepaidRow', 'coverField', 'pileField', 'amountLab']) $(id).hidden = true;
+      $('sheetTitle').textContent = `${NAME[t.account]} total`;
+      $('delBtn').hidden = false;
+      $('delBtn').textContent = 'Remove';
+      return;
+    }
+    $('kindHint').textContent = KIND_HINT[k];
+    const monthlyOn = (k === 'expense' || k === 'income') && $('repeat').checked;
+    const isNew = !form.editing && !form.monthly;
+    const rec = k === 'expense' && isNew && !monthlyOn ? recents() : [];
+    $('recentField').hidden = !rec.length;
+    fill($('recentChips'), rec.map((e) => h('button', { type: 'button', class: 'chip recent', onclick: () => {
+      $('amount').value = String(e.amount); form.category = e.category; form.account = e.account; $('note').value = e.note || ''; paintSheet();
+    } }, `${e.note || NAME[e.category]} ${money(e.amount)}`)));
+    $('catField').hidden = k === 'transfer' || k === 'check' || !!form.extendOf;
+    $('catLab').textContent = k === 'income' ? 'From' : 'What for';
+    if (k === 'expense') {
+      // The 8 most used, plus the picked one; the rest behind More.
+      const all = [...spendOrder(), ...(form.category === 'untracked' ? [['untracked', 'Not logged']] : [])];
+      let shown = all;
+      if (!form.moreCats) {
+        shown = all.slice(0, 8);
+        if (!shown.some(([v]) => v === form.category)) shown = [...shown, ...all.filter(([v]) => v === form.category)];
+      }
+      chipRow($('catChips'), shown, form.category, (v) => { form.category = v; });
+      if (shown.length < all.length) $('catChips').append(h('button', { type: 'button', class: 'chip more', 'aria-expanded': 'false', onclick: () => { form.moreCats = true; paintSheet(); } }, `More (${all.length - shown.length})`));
+    }
+    if (k === 'income') chipRow($('catChips'), INCOME, form.category, (v) => { form.category = v; });
+    $('acctLab').textContent = k === 'expense' ? 'Paid with' : k === 'income' ? 'Into' : k === 'transfer' ? 'From' : 'Which';
+    // The EZ-Link card pays for rides only and never receives income; your parents can pay for things.
+    const accts = k === 'expense' ? PAYERS.filter(([v]) => v !== 'ezlink' || form.category === 'transport')
+      : k === 'income' ? ACCOUNTS.filter(([v]) => v !== 'ezlink') : ACCOUNTS;
+    if (!accts.some(([v]) => v === form.account)) form.account = lastAccount();
+    chipRow($('acctChips'), accts, form.account, (v) => { form.account = v; if (form.to === v) form.to = v === 'bank' ? 'cash' : 'bank'; });
+    $('toField').hidden = k !== 'transfer';
+    chipRow($('toChips'), ACCOUNTS.filter(([v]) => v !== form.account), form.to, (v) => { form.to = v; });
+    $('cardField').hidden = !(k === 'transfer' && form.to === 'ezlink' && !form.editing);
+    // On a day you counted or checked a balance, say whether this is already in that number.
+    const sameDay = sameDayCheck(k, $('date').value, monthlyOn);
+    $('earlyRow').hidden = !sameDay;
+    if (sameDay) {
+      const when = sameDay.date === todayISO() ? 'today' : `on ${shortDay(sameDay.date)}`;
+      $('earlyText').textContent = sameDay.account === 'cash' ? `Already in the ${money(sameDay.amount)} you counted ${when}`
+        : sameDay.account === 'ezlink' ? `Already in the ${money(sameDay.amount)} card balance you checked ${when}`
+        : `Already in the ${money(sameDay.amount)} bank balance you checked ${when}`;
+    }
+    const prepaidOn = prepaidPicked();
+    $('repeatRow').hidden = !(k === 'expense' || k === 'income') || !!form.editing || prepaidOn || !!ext;
+    $('oneoffRow').hidden = !(k === 'expense' && !monthlyOn && !prepaidOn && !ONE_OFF.has(form.category) && !NOT_COST.has(form.category) && form.category !== 'untracked');
+    $('dateChips').hidden = monthlyOn;
+    for (const b of $('dateChips').querySelectorAll('button')) b.setAttribute('aria-pressed', String($('date').value === addDays(todayISO(), -Number(b.dataset.ago))));
+    const old = form.monthly;
+    $('scopeField').hidden = !old;
+    if (old) chipRow($('scopeChips'), [['just', `Just ${monthName(form.ctx)}`], ...(form.ctx > old.start ? [['from', `From ${monthName(form.ctx)} on`]] : []), ['all', 'All months (a typo)']], form.scope, (v) => { form.scope = v; });
+    $('prepaidRow').hidden = k !== 'expense' || monthlyOn || form.category === 'untracked' || !!ext;
+    $('extendBtn').hidden = !(prepaidOn && form.editing && isPrepaid(form.editing) && !ext);
+    $('ppFrom').disabled = !!ext;
+    $('aheadRow').hidden = !(monthlyOn && k === 'expense');
+    $('date').max = monthlyOn ? '' : todayISO();
+    $('coverField').hidden = !prepaidOn;
+    if (prepaidOn) {
+      const pp = form.pp;
+      if (!isISO(pp.from)) pp.from = isISO($('date').value) ? $('date').value : todayISO();
+      if (!isISO(pp.until)) { pp.key = pp.key || '12w'; pp.until = addDays(coverEnd(pp.from, pp.key), pausedDays(pp.pauses)); }
+      chipRow($('coverChips'), COVERS, pp.key, (v) => { pp.key = v; pp.until = addDays(coverEnd(pp.from, v), pausedDays(pp.pauses)); });
+      $('ppFrom').value = pp.from;
+      $('ppUntil').value = pp.until;
+      fill($('ppPauses'), pp.pauses.map((p) => h('div', { class: 'row' },
+        h('span', { class: 't' }, `Paused ${shortDay(p.from)}, back ${shortDay(addDays(p.until, 1))}`),
+        h('span', { class: 's' }, `${pausedDays([p])} days, so it ends that much later`),
+        h('span', { class: 'a' }, h('button', { type: 'button', class: 'btn ghost small', onclick: () => {
+          pp.pauses = pp.pauses.filter((x) => x !== p);
+          pp.until = addDays(pp.until, -pausedDays([p]));
+          paintSheet();
+        } }, 'Remove')))));
+      const amt = parseAmount($('amount').value);
+      // Extending, or editing one payment of several: the others and this one spread together over the whole stretch.
+      const mates = ext ? ext.members : form.editing && isPrepaid(form.editing) ? groupMembers(form.editing).filter((m) => m.id !== form.editing.id) : [];
+      const before = mates.reduce((n, m) => n + (Number(m.amount) || 0), 0);
+      const all = (amt > 0 ? amt : 0) + before;
+      if (pp.until > pp.from && all > 0) {
+        const sp = spread(all, pp.from, pp.until, pp.pauses);
+        const perMonth = (all / activeDays(pp.from, pp.until, pp.pauses)) * 30.4375;
+        const byMonth = `By month: ${Object.keys(sp).sort().map((m) => `${mon(m)} ${money(sp[m], true)}`).join(' · ')}.`;
+        $('coverHint').textContent = ext
+          ? `With the ${money(before)} already paid, ${money(all)} for ${shortDay(pp.from)} to ${shortDay(pp.until)}: about ${money(perMonth, true)} a month. ${byMonth}`
+          : mates.length
+            ? `With the other ${mates.length === 1 ? 'payment' : `${mates.length} payments`} (${money(before)}), ${money(all)} for ${shortDay(pp.from)} to ${shortDay(pp.until)}: about ${money(perMonth, true)} a month. ${byMonth}`
+            : `About ${money(perMonth, true)} a month while it runs. ${byMonth}`;
+      } else $('coverHint').textContent = pp.until > pp.from ? 'Type the amount to see it month by month.' : 'Pick when it ends, after it starts.';
+    }
+    const cashCount = k === 'check' && form.account === 'cash';
+    $('pileField').hidden = !cashCount;
+    $('amountLab').hidden = k !== 'check';
+    $('amountLab').textContent = cashCount ? 'In your wallet' : form.account === 'ezlink' ? 'On the card now' : 'Balance in your banking app';
+    $('amount').setAttribute('aria-label', cashCount ? 'Cash in your wallet, in Singapore dollars' : 'Amount in Singapore dollars');
+    if (cashCount) {
+      const wallet = parseAmount($('amount').value);
+      const pile = $('pile').value.trim() ? parseAmount($('pile').value) : 0;
+      const parts = [];
+      if (form.pileFrom) parts.push(`Filled in from your count on ${dayLabel(form.pileFrom)}. Change it if you took some out.`);
+      if (wallet >= 0 && pile >= 0) parts.push(`${money(wallet + pile)} in all.`);
+      $('pileHint').textContent = parts.join(' ');
+    }
+    $('dateLab').textContent = monthlyOn ? (old ? 'Paid on (the day of the month counts)' : $('ahead').checked && k === 'expense' ? 'First payment (in the month before the first month it covers)' : 'First payment') : prepaidOn ? 'Paid on' : 'Date';
+    $('sheetTitle').textContent = ext ? 'Extend it' : old ? 'Every month' : form.editing ? 'Edit' : 'Add';
+    $('delBtn').hidden = !(form.editing || old);
+    $('delBtn').textContent = old && old.start < monthOf(todayISO()) ? `Stop after ${mon(monthOf(todayISO()))}` : 'Remove';
+  }
+
+  function openSheet(opts = {}) {
+    const e = opts.entry ? opts.entry.orig || opts.entry : null; // the saved entry, not a spread copy
+    const r = opts.monthly || null;
+    const x = opts.extend || null; // extending a prepaid thing: a new payment for the same stretch
+    form.editing = e;
+    form.monthly = r;
+    form.extendOf = x ? { group: x.group || x.id, members: groupMembers(x), lead: x } : null;
+    form.kind = x ? 'expense' : e?.kind || r?.kind || opts.kind || 'expense';
+    form.category = x?.category || e?.category || r?.category || (form.kind === 'income' ? 'salary' : usualCategory());
+    form.account = e?.account || r?.account || opts.account || (form.kind === 'expense' ? lastAccount() : 'bank');
+    form.to = e?.to || opts.to || (form.account === 'bank' ? 'cash' : 'bank');
+    $('cardBefore').value = '';
+    // On the day you caught up on your first month you're adding past things, so they're already in
+    // your counts. After that you log as you spend, so the switch starts off.
+    $('early').checked = e ? !!e.early : opts.early ?? catchupDay() === todayISO();
+    form.pp = e && isPrepaid(e) ? { from: e.from, until: e.until, pauses: (e.pauses || []).map((p) => ({ ...p })), key: '' } : { from: '', until: '', pauses: [], key: '' };
+    if (e && isPrepaid(e)) { form.pp.key = coverKey(form.pp); form.pp.fromSet = true; }
+    if (x) {
+      // Suggest six months from the start (a trial turned into the 6-month plan), or a month more.
+      const six = addDays(coverEnd(x.from, '6m'), pausedDays(x.pauses));
+      form.pp = { from: x.from, until: six > x.until ? six : addMonths(x.until, 1), pauses: (x.pauses || []).map((p) => ({ ...p })), key: '', fromSet: true };
+      form.pp.key = coverKey(form.pp);
+    }
+    $('oneoff').checked = !!(e && e.oneoff);
+    $('pauseForm').hidden = true;
+    $('pauseAdd').textContent = 'Add a pause';
+    form.moreCats = false;
+    $('prepaid').checked = !!(e && isPrepaid(e)) || !!x;
+    $('ahead').checked = !!(r && r.advance);
+    // A monthly item opens on the month you're looking at, changing just that month unless you pick otherwise.
+    const at = opts.month || (S.tab === 'month' ? S.view : monthOf(todayISO()));
+    form.ctx = r ? (at < r.start ? r.start : r.end && at > r.end ? r.end : at) : '';
+    form.scope = 'just';
+    $('amount').value = e ? String(e.amount) : r ? String(monthAmount(r, form.ctx)) : '';
+    const today = todayISO();
+    $('date').max = today;
+    $('date').value = e?.date || (r ? `${monthOf(today)}-${pad(Math.min(Number(r.day) || 1, daysIn(monthOf(today))))}` : isISO(opts.date) ? opts.date : today);
+    $('note').value = x ? `${x.note || NAME[x.category]}, extended` : e?.note || r?.note || '';
+    // A cash count starts from the pile as last counted, so only the wallet needs counting.
+    const lastCash = balances(world()).find((b) => b.acct === 'cash');
+    form.pileFrom = '';
+    if (e && e.kind === 'check') {
+      $('pile').value = Number(e.pile) > 0 ? String(e.pile) : '';
+      if (e.account === 'cash') $('amount').value = String(round2(e.amount - (Number(e.pile) || 0)));
+    } else {
+      $('pile').value = lastCash && lastCash.pile ? String(lastCash.pile) : '';
+      if (lastCash && lastCash.pile) form.pileFrom = lastCash.counted;
+    }
+    $('repeat').checked = !!r;
+    $('formMsg').textContent = '';
+    paintSheet();
+    $('sheet').showModal();
+    $('amount').focus();
+  }
+
+  $('kinds').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+    if (form.kind === b.dataset.kind) return;
+    form.kind = b.dataset.kind;
+    form.category = form.kind === 'income' ? 'salary' : usualCategory();
+    if (form.kind === 'check' && !form.editing) form.account = 'cash';
+    if (form.kind === 'transfer' && !form.editing) { form.account = 'bank'; form.to = 'cash'; }
+    if (form.kind !== 'expense' && form.kind !== 'income') $('repeat').checked = false;
+    if (form.kind !== 'expense') $('prepaid').checked = false;
+    paintSheet();
+  }));
+  $('repeat').addEventListener('change', paintSheet);
+  $('prepaid').addEventListener('change', paintSheet);
+  $('ahead').addEventListener('change', paintSheet);
+  $('ppFrom').addEventListener('change', () => {
+    const v = $('ppFrom').value;
+    if (!isISO(v)) return;
+    const pp = form.pp;
+    const len = isISO(pp.from) && isISO(pp.until) ? dayNum(pp.until) - dayNum(pp.from) : null;
+    pp.from = v;
+    pp.fromSet = true;
+    pp.until = pp.key ? addDays(coverEnd(v, pp.key), pausedDays(pp.pauses)) : len != null ? addDays(v, len) : pp.until;
+    paintSheet();
+  });
+  $('ppUntil').addEventListener('change', () => {
+    const v = $('ppUntil').value;
+    if (isISO(v)) { form.pp.until = v; form.pp.key = coverKey(form.pp); }
+    paintSheet();
+  });
+  // A pause: the days off cost nothing, and the end moves later by the same time.
+  $('pauseAdd').addEventListener('click', () => {
+    if ($('pauseForm').hidden) {
+      $('pauseForm').hidden = false;
+      $('pauseFrom').value = '';
+      $('pauseBack').value = '';
+      $('pauseAdd').textContent = 'Add this pause';
+      return;
+    }
+    const a = $('pauseFrom').value;
+    const back = $('pauseBack').value;
+    if (!isISO(a) || !isISO(back) || back <= a) { $('formMsg').textContent = 'Pick the first day of the pause and the day you are back.'; return; }
+    const p = { from: a, until: addDays(back, -1) };
+    form.pp.pauses = [...form.pp.pauses, p].sort((x, y) => x.from.localeCompare(y.from));
+    form.pp.until = addDays(form.pp.until, pausedDays([p]));
+    $('pauseForm').hidden = true;
+    $('pauseAdd').textContent = 'Add a pause';
+    $('formMsg').textContent = '';
+    paintSheet();
+  });
+  $('amount').addEventListener('input', paintSheet);
+  $('pile').addEventListener('input', paintSheet);
+  // Until you set the start yourself, a prepaid stretch starts on the day you paid.
+  $('date').addEventListener('change', () => {
+    const pp = form.pp;
+    const v = $('date').value;
+    if (prepaidPicked() && !pp.fromSet && isISO(v) && isISO(pp.from) && isISO(pp.until)) {
+      const len = dayNum(pp.until) - dayNum(pp.from);
+      pp.from = v;
+      pp.until = pp.key ? addDays(coverEnd(v, pp.key), pausedDays(pp.pauses)) : addDays(v, len);
+    }
+    paintSheet();
+  });
+  $('closeSheet').addEventListener('click', () => $('sheet').close());
+  $('extendBtn').addEventListener('click', () => { const lead = form.editing; $('sheet').close(); openSheet({ extend: lead }); });
+  $('dateChips').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+    $('date').value = addDays(todayISO(), -Number(b.dataset.ago));
+    $('date').dispatchEvent(new Event('change'));
+  }));
+  for (const tab of TABS) $(`tab${tabId(tab)}`).addEventListener('click', () => setTab(tab));
+  $('q').addEventListener('input', () => { S.q = $('q').value; S.filter = ''; S.logLimit = {}; scheduleRender(); });
+  $('guessCash').addEventListener('change', () => saveSettings({ guess: { ...(settings().guess || {}), cash: $('guessCash').value } }));
+  $('guessBank').addEventListener('change', () => saveSettings({ guess: { ...(settings().guess || {}), bank: $('guessBank').value } }));
+  $('addBtn').addEventListener('click', () => openSheet());
+
+  $('form').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const say = (t) => { $('formMsg').textContent = t; };
+    const k = form.kind;
+    const amount = parseAmount($('amount').value);
+    const today = todayISO();
+    const date = $('date').value;
+    if (!(amount >= 0) || (k !== 'check' && !(amount > 0))) return say(k === 'check' ? 'Type the amount you counted, for example 85.50.' : 'Type an amount, for example 12.50.');
+    if (amount > 1e6) return say('That amount looks too big. Check the number.');
+    if (!isISO(date)) return say('Pick a date.');
+    const monthlyOn = (k === 'expense' || k === 'income') && $('repeat').checked;
+    if (date > today && !monthlyOn) return say("Pick today or an earlier day. Log things once they've happened.");
+    if (k === 'total') {
+      queue({ type: 'entry', entry: shape(ENTRY, { ...form.editing, amount, note: $('note').value.trim(), updated_at: nowStamp() }) });
+      $('sheet').close();
+      toast('Saved. "Not logged" follows the new total.');
+      return;
+    }
+    if (monthlyOn && dayNum(date) - dayNum(today) > 62) return say('Pick a first payment within the next two months.');
+    const prepaidOn = prepaidPicked();
+    if (prepaidOn && !(isISO(form.pp.from) && isISO(form.pp.until) && form.pp.until > form.pp.from)) return say('Pick when it starts and ends.');
+    if (k === 'transfer' && form.account === form.to) return say('Pick where the money went.');
+    const note = $('note').value.trim();
+    const now = nowStamp();
+    if (k === 'expense' && (form.account === 'bank' || form.account === 'cash')) local.set('mn:account', form.account);
+    if (k === 'transfer' && form.to === 'ezlink') local.set('mn:topup', form.account);
+
+    // A monthly item.
+    if (monthlyOn) {
+      const old = form.monthly;
+      const advance = k === 'expense' && $('ahead').checked;
+      const firstCovered = advance ? shiftMonth(monthOf(date), 1) : monthOf(date);
+      const fields = { kind: k, amount, category: form.category, account: form.account, day: Number(date.slice(8, 10)), advance, note, updated_at: now };
+      let msg;
+      const ctx = form.ctx;
+      if (old && form.scope === 'just') {
+        const overrides = { ...(old.overrides || {}) };
+        if (Math.abs(amount - Number(old.amount)) < 0.005) delete overrides[ctx];
+        else overrides[ctx] = amount;
+        queue({ type: 'recurring', def: shape(MONTHLY, { ...old, overrides, updated_at: now }) });
+        msg = `Changed just ${monthName(ctx)}.`;
+      } else if (old && form.scope === 'from' && ctx > old.start) {
+        const before = Object.fromEntries(Object.entries(old.overrides || {}).filter(([m]) => m < ctx));
+        const later = Object.fromEntries(Object.entries(old.overrides || {}).filter(([m]) => m >= ctx));
+        queue({ type: 'recurring', def: shape(MONTHLY, { ...old, end: shiftMonth(ctx, -1), overrides: before, updated_at: now }) }, false);
+        queue({ type: 'recurring', def: shape(MONTHLY, { ...fields, id: uid(), start: ctx, end: old.end && old.end >= ctx ? old.end : '', overrides: later, created_at: now }) });
+        msg = `Changed from ${monthName(ctx)} on. Earlier months keep the old amount.`;
+      } else if (old) {
+        queue({ type: 'recurring', def: shape(MONTHLY, { ...old, ...fields, start: old.start }) });
+        msg = 'Changed for every month.';
+      } else {
+        queue({ type: 'recurring', def: shape(MONTHLY, { ...fields, id: uid(), start: firstCovered, end: '', created_at: now }) });
+        msg = `Counts every month from ${monthName(firstCovered)}${advance ? ', each payment for the month after' : ''}.`;
+      }
+      $('sheet').close();
+      toast(msg);
+      return;
+    }
+
+    // A cash count is the wallet plus the cash pile.
+    let total = amount;
+    let pile = 0;
+    if (k === 'check' && form.account === 'cash' && $('pile').value.trim()) {
+      pile = parseAmount($('pile').value);
+      if (!(pile >= 0)) return say('Type what is in your cash pile, for example 300, or leave it empty.');
+      total = round2(amount + pile);
+    }
+    // A top-up can carry the card's balance just before it: a check, so rides since the last one show.
+    let cardBefore = null;
+    if (k === 'transfer' && form.to === 'ezlink' && !form.editing && $('cardBefore').value.trim()) {
+      cardBefore = parseAmount($('cardBefore').value);
+      if (!(cardBefore >= 0)) return say('Type what was on the card, for example 12.40, or leave it empty.');
+    }
+    const prev = form.editing;
+    const keepSpread = prev && isSpread(prev) && form.category === prev.category && prev.kind === k;
+    const entry = shape(ENTRY, {
+      id: prev?.id || uid(), kind: k, amount: total, pile, date, note, account: form.account,
+      early: !!sameDayCheck(k, date, false) && $('early').checked,
+      to: k === 'transfer' ? form.to : '',
+      category: k === 'expense' || k === 'income' ? form.category : '',
+      from: prepaidOn ? form.pp.from : keepSpread ? prev.from : '',
+      until: prepaidOn ? form.pp.until : keepSpread ? prev.until : '',
+      pauses: prepaidOn ? form.pp.pauses : [],
+      oneoff: k === 'expense' && !$('oneoffRow').hidden && $('oneoff').checked,
+      group: form.extendOf ? form.extendOf.group : prev?.group || '',
+      created_at: prev?.created_at || now, updated_at: now,
+    });
+    if (prev && monthOf(prev.date) !== monthOf(date)) {
+      // Each month keeps its own record: hide the old one there, add a copy in the new month.
+      entry.id = uid();
+      queue({ type: 'entry', entry: shape(ENTRY, { ...prev, deleted: true, moved: entry.id, updated_at: now }) }, false);
+    }
+    // A prepaid thing paid in parts keeps one stretch: the others follow its dates and pauses, and
+    // extending moves them all to the new end.
+    if (prepaidOn) {
+      const mates = form.extendOf ? form.extendOf.members : prev ? groupMembers(prev).filter((m) => m.id !== prev.id) : [];
+      for (const m of mates) queue({ type: 'entry', entry: shape(ENTRY, { ...m, group: entry.group || m.group, from: form.pp.from, until: form.pp.until, pauses: form.pp.pauses, updated_at: now }) }, false);
+    }
+    if (cardBefore != null) queue({ type: 'entry', entry: shape(ENTRY, { id: uid(), kind: 'check', account: 'ezlink', amount: cardBefore, date, note: 'Before a top-up', created_at: new Date(Date.parse(now) - 1).toISOString(), updated_at: now }) }, false);
+    queue({ type: 'entry', entry });
+    $('sheet').close();
+    toast(form.extendOf ? `Extended to ${shortDay(form.pp.until)}.` : k === 'check' ? 'Saved. Any gap shows as "Not logged".' : prev ? 'Saved.' : `Added ${money(amount)}.`);
+  });
+
+  $('delBtn').addEventListener('click', () => {
+    const now = nowStamp();
+    const thisMonth = monthOf(todayISO());
+    const r = form.monthly;
+    if (r) {
+      const before = shape(MONTHLY, r);
+      const stopped = r.start >= thisMonth ? shape(MONTHLY, { ...r, deleted: true, updated_at: now }) : shape(MONTHLY, { ...r, end: thisMonth, updated_at: now });
+      queue({ type: 'recurring', def: stopped });
+      $('sheet').close();
+      toast(r.start >= thisMonth ? 'Removed.' : `Stops after ${monthName(thisMonth)}.`, 'Undo', () => queue({ type: 'recurring', def: { ...before, updated_at: nowStamp() } }));
+      return;
+    }
+    const e = form.editing;
+    queue({ type: 'entry', entry: shape(ENTRY, { ...e, deleted: true, updated_at: now }) });
+    $('sheet').close();
+    toast('Removed.', 'Undo', () => queue({ type: 'entry', entry: shape(ENTRY, { ...e, deleted: false, updated_at: nowStamp() }) }));
+  });
+
+  // ---------- first month ----------
+  function openCatchup() {
+    const st = settings();
+    const today = todayISO();
+    for (const id of ['cuCashIn', 'cuAtm', 'cuCashLeft', 'cuPile', 'cuEzIn', 'cuEzNow', 'cuBankOut', 'cuBankBal', 'cuRent', 'cuDeposit', 'cuFamPaid', 'cuPay0', 'cuPay0Date', 'cuPay', 'cuPayDate', 'cuPay2', 'cuPay2Date']) $(id).value = '';
+    $('cuEzFrom').value = 'cash';
+    $('cuRentWho').value = 'family';
+    $('cuArrival').max = today;
+    $('cuPay0Date').max = today;
+    $('cuArrival').value = isISO(st.arrival) ? st.arrival : '';
+    $('cuFamUntil').value = monthEnd(monthOf(today));
+    $('cuRentDate').value = addDays(monthEnd(monthOf(today)), 1);
+    $('cuMsg').textContent = '';
+    $('cuSave').disabled = false;
+    previewCatchup();
+    $('catchup').showModal();
+  }
+  $('cuFamUntil').addEventListener('change', () => { if (isISO($('cuFamUntil').value)) $('cuRentDate').value = addDays($('cuFamUntil').value, 1); });
+
+  // Read the form into numbers, and work out what it will add.
+  function readCatchup() {
+    const today = todayISO();
+    const typed = (id) => $(id).value.trim() !== '';
+    const val = (id) => (typed(id) ? parseAmount($(id).value) : 0);
+    const c = {
+      today, arrival: $('cuArrival').value,
+      cashIn: val('cuCashIn'), atm: val('cuAtm'), wallet: val('cuCashLeft'), pile: val('cuPile'),
+      cashCounted: ['cuCashLeft', 'cuPile', 'cuCashIn'].some(typed),
+      ezIn: val('cuEzIn'), ezNow: val('cuEzNow'), ezFrom: $('cuEzFrom').value === 'bank' ? 'bank' : 'cash', ezUsed: typed('cuEzIn') || typed('cuEzNow'),
+      bankOut: val('cuBankOut'), bankBal: typed('cuBankBal') ? parseAmount($('cuBankBal').value) : null,
+      rent: val('cuRent'), deposit: val('cuDeposit'), who: ['cash', 'bank'].includes($('cuRentWho').value) ? $('cuRentWho').value : 'family',
+      paidUntil: $('cuFamUntil').value, paidTyped: typed('cuFamPaid'), paid: val('cuFamPaid'), next: $('cuRentDate').value,
+      pay0: val('cuPay0'), pay0Date: $('cuPay0Date').value, pay: val('cuPay'), payDate: $('cuPayDate').value, pay2: val('cuPay2'), pay2Date: $('cuPay2Date').value,
+    };
+    c.bad = [c.cashIn, c.atm, c.wallet, c.pile, c.ezIn, c.ezNow, c.bankOut, c.rent, c.deposit, c.paid, c.pay0, c.pay, c.pay2].some((n) => !(n >= 0)) || (c.bankBal != null && !(c.bankBal >= 0));
+    c.cashLeft = round2(c.wallet + c.pile);
+    c.ezRides = round2(c.ezIn - c.ezNow);
+    c.ezCash = c.ezFrom === 'cash' ? c.ezIn : 0;
+    c.ezBank = c.ezFrom === 'bank' ? c.ezIn : 0;
+    // Rent paid so far is spread over the days it covers (estimated from the monthly rent if need be).
+    c.soFar = 0;
+    if (isISO(c.arrival) && isISO(c.paidUntil) && c.paidUntil >= c.arrival && (c.rent > 0 || c.paidTyped)) {
+      c.estimate = round2((c.rent * (dayNum(c.paidUntil) - dayNum(c.arrival) + 1)) / 30.4375);
+      c.soFar = c.paidTyped ? c.paid : c.estimate;
+    }
+    // Your own rent starts the month after that; a payment made before that month is paid ahead.
+    c.rentDef = null;
+    c.rentTimes = 0;
+    if (c.rent > 0 && isISO(c.next)) {
+      const covers = c.soFar > 0 ? monthOf(addDays(c.paidUntil, 1)) : monthOf(c.next);
+      c.rentDef = { day: Number(c.next.slice(8, 10)), start: covers, advance: monthOf(c.next) < covers };
+      c.rentTimes = paymentDates({ ...c.rentDef, end: '' }, shiftMonth(monthOf(today), 1)).filter((x) => x.date <= today).length;
+    }
+    const soFarAll = round2(c.soFar + c.deposit);
+    c.soFarCash = c.who === 'cash' ? soFarAll : 0;
+    c.soFarBank = c.who === 'bank' ? soFarAll : 0;
+    c.cashOut = round2(c.cashIn + c.atm - c.cashLeft);
+    c.cashRest = round2(c.cashOut - c.ezCash - c.soFarCash);
+    c.bankRest = round2(c.bankOut - c.atm - c.ezBank - c.rent * c.rentTimes - c.soFarBank);
+    return c;
+  }
+  const CASH_OVER = 'Top-ups, rent and the deposit come to more than the cash that went out. Check the cash numbers.';
+  const BANK_OVER = 'What you listed from the bank comes to more than the bank total. Check those numbers.';
+  const EZ_OVER = 'The card has more on it than you put on. Check the EZ-Link numbers.';
+  function previewCatchup() {
+    const c = readCatchup();
+    const L = [];
+    const line = (...kids) => L.push(h('span', null, ...kids));
+    const why = (...xs) => { const s2 = xs.filter(Boolean).join(', '); return s2 ? ` (${s2}).` : '.'; };
+    if (c.bad) line('Amounts are numbers, for example 1200 or 85.50.');
+    else {
+      if (c.cashCounted) {
+        line('Cash left: ', h('b', null, money(c.cashLeft)), c.pile ? ` (${money(c.wallet)} in your wallet, ${money(c.pile)} in the pile).` : '.');
+        line('Cash out: ', h('b', null, money(c.cashOut)), why(c.ezCash ? `${money(c.ezCash)} onto the EZ-Link card` : '', c.soFarCash ? `${money(c.soFarCash)} rent and deposit` : ''));
+      }
+      if (c.ezUsed) line('EZ-Link rides: ', h('b', null, money(c.ezRides)), ` (${money(c.ezIn)} put on, ${money(c.ezNow)} left), counted as Transport.`);
+      if (c.bankOut) line('Bank out: ', h('b', null, money(c.bankOut)), why(c.atm ? `${money(c.atm)} ATM cash` : '', c.ezBank ? `${money(c.ezBank)} onto the EZ-Link card` : '', c.rentTimes ? `rent ${c.rentTimes} × ${money(c.rent)}` : '', c.soFarBank ? `${money(c.soFarBank)} rent and deposit` : ''));
+      const rest = (c.cashCounted ? Math.max(0, c.cashRest) : 0) + (c.bankOut ? Math.max(0, c.bankRest) : 0);
+      if (rest > 0) line('Not logged: ', h('b', null, money(rest)), isISO(c.arrival) ? `, spread over ${shortDay(c.arrival)} to ${shortDay(c.today)}. Big things you add afterwards with their dates come out of this.` : '.');
+      if (c.soFar > 0) line(c.who === 'family' ? 'Rent your parents paid: ' : c.who === 'cash' ? 'Rent you paid in cash: ' : 'Rent you paid from your bank: ', h('b', null, money(c.soFar)), ` for ${shortDay(c.arrival)} to ${shortDay(c.paidUntil)}${c.paidTyped ? '' : ' (estimated from the monthly rent)'}.${c.who === 'family' ? ' It counts in those months, but not against what you saved.' : ''}`);
+      if (c.deposit) line(c.who === 'family' ? `The ${money(c.deposit)} deposit your parents paid isn't counted as spending.` : `The ${money(c.deposit)} deposit is paid out but not counted as spending.`);
+      if (c.rentDef) line(`Your rent: ${money(c.rent)} a month from ${monthName(c.rentDef.start)}, ${c.rentDef.advance ? `paid ahead on the ${ordinal(c.rentDef.day)} of the month before` : `paid on the ${ordinal(c.rentDef.day)}`}.`);
+      const pays = [c.pay0 && isISO(c.pay0Date) ? `${money(c.pay0)} on ${shortDay(c.pay0Date)}` : '', c.pay && isISO(c.payDate) ? `${money(c.pay)} a month from ${shortDay(c.payDate)}` : '', c.pay && c.pay2 && isISO(c.pay2Date) ? `${money(c.pay2)} a month from ${shortDay(c.pay2Date)}` : ''].filter(Boolean);
+      if (pays.length) line(`Salary: ${pays.join(', then ')}.`);
+      if (c.cashCounted && c.cashRest < 0) L.push(h('span', { class: 'neg' }, CASH_OVER));
+      if (c.bankOut && c.bankRest < 0) L.push(h('span', { class: 'neg' }, BANK_OVER));
+      if (c.ezUsed && c.ezRides < 0) L.push(h('span', { class: 'neg' }, EZ_OVER));
+    }
+    fill($('cuPreview'), L.length ? L : h('span', null, 'Fill in what you know. The totals show here as you type.'));
+  }
+  $('cuForm').addEventListener('input', previewCatchup);
+  $('cuForm').addEventListener('change', previewCatchup);
+  $('closeCu').addEventListener('click', () => $('catchup').close());
+  $('catchupLink').addEventListener('click', openCatchup);
+  $('cuForm').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const say = (x) => { $('cuMsg').textContent = x; };
+    if (settings().caughtUp) { $('catchup').close(); toast('Your first month is already in.'); return; }
+    const c = readCatchup();
+    const today = c.today;
+    if (!isISO(c.arrival) || c.arrival >= today) return say('Pick the day you arrived, before today.');
+    if (c.bad) return say('Amounts are numbers, for example 1200 or 85.50.');
+    if ((c.rent > 0 || c.paidTyped) && !(isISO(c.paidUntil) && c.paidUntil >= c.arrival)) return say('Pick the day your rent is paid up to, on or after the day you arrived.');
+    if (c.rent > 0 && !isISO(c.next)) return say('Pick when you make your next rent payment.');
+    if (c.rentDef && monthOf(c.next) < shiftMonth(c.rentDef.start, -1)) return say('Pick your next rent payment in the month it covers, or the month before.');
+    if (c.pay0 > 0 && !(isISO(c.pay0Date) && c.pay0Date <= today)) return say('Pick the day your first pay came in.');
+    if (c.pay > 0 && !(isISO(c.payDate) && Math.abs(dayNum(c.payDate) - dayNum(today)) <= 62)) return say('Pick your next payday, within the next two months.');
+    if (c.pay2 > 0 && !(c.pay > 0 && isISO(c.pay2Date) && monthOf(c.pay2Date) > monthOf(c.payDate))) return say('Pick when the new salary is first paid, in a month after your next payday.');
+    if (c.cashCounted && c.cashRest < 0) return say(CASH_OVER);
+    if (c.bankOut && c.bankRest < 0) return say(BANK_OVER);
+    if (c.ezUsed && c.ezRides < 0) return say(EZ_OVER);
+    if (!c.cashCounted && !c.ezUsed && !c.bankOut && !c.rent && !c.deposit && !c.pay0 && !c.pay && c.bankBal == null) return say('Fill in at least one amount.');
+    $('cuSave').disabled = true;
+    const now = nowStamp();
+    // Everything but the counts is stamped a second early, so on today's date the counts come
+    // after it, and anything logged from now on comes after the counts.
+    const earlier = new Date(Date.parse(now) - 1000).toISOString();
+    const mk = (o) => shape(ENTRY, { id: uid(), created_at: earlier, updated_at: earlier, ...o });
+    const out = [];
+    if (c.cashCounted) {
+      out.push(mk({ kind: 'check', account: 'cash', amount: 0, date: addDays(c.arrival, -1), note: 'Before you arrived' }));
+      if (c.cashIn) out.push(mk({ kind: 'income', category: 'family-in', account: 'cash', amount: c.cashIn, date: c.arrival, note: 'Cash you arrived with' }));
+    }
+    if (c.atm) out.push(mk({ kind: 'transfer', account: 'bank', to: 'cash', amount: c.atm, date: c.arrival, note: 'ATM cash, first month' }));
+    if (c.ezUsed) {
+      out.push(mk({ kind: 'check', account: 'ezlink', amount: 0, date: addDays(c.arrival, -1), note: 'Before you arrived' }));
+      if (c.ezIn) out.push(mk({ kind: 'transfer', account: c.ezFrom, to: 'ezlink', amount: c.ezIn, date: c.arrival, note: 'EZ-Link top-ups, first month' }));
+    }
+    if (c.soFar > 0) out.push(mk({ kind: 'expense', category: 'rent', account: c.who, amount: c.soFar, date: c.arrival, from: c.arrival, until: c.paidUntil, note: c.who === 'family' ? 'Rent, paid by your parents' : 'Rent, first stretch' }));
+    if (c.deposit) out.push(mk({ kind: 'expense', category: 'deposit', account: c.who, amount: c.deposit, date: c.arrival, note: c.who === 'family' ? 'Rental deposit, paid by your parents' : 'Rental deposit' }));
+    if (c.bankOut) out.push(mk({ kind: 'total', account: 'bank', amount: c.bankOut, date: today, from: c.arrival, until: today, note: 'From your banking app' }));
+    if (c.pay0) out.push(mk({ kind: 'income', category: 'salary', account: 'bank', amount: c.pay0, date: c.pay0Date, note: 'First pay, part month' }));
+    if (c.cashCounted) out.push(mk({ kind: 'check', account: 'cash', amount: c.cashLeft, pile: c.pile, date: today, note: 'First count', created_at: now, updated_at: now }));
+    if (c.ezUsed) out.push(mk({ kind: 'check', account: 'ezlink', amount: c.ezNow, date: today, note: 'From the EZ-Link app', created_at: now, updated_at: now }));
+    if (c.bankBal != null) out.push(mk({ kind: 'check', account: 'bank', amount: c.bankBal, date: today, note: 'From your banking app', created_at: now, updated_at: now }));
+    for (const e of out) queue({ type: 'entry', entry: e }, false);
+    const def = (o) => queue({ type: 'recurring', def: shape(MONTHLY, { id: uid(), account: 'bank', end: '', created_at: now, updated_at: now, ...o }) }, false);
+    if (c.rentDef) def({ kind: 'expense', amount: c.rent, category: 'rent', day: c.rentDef.day, start: c.rentDef.start, advance: c.rentDef.advance, note: 'Rent' });
+    if (c.pay > 0) {
+      const bump = c.pay2 > 0 && isISO(c.pay2Date);
+      def({ kind: 'income', amount: c.pay, category: 'salary', day: Number(c.payDate.slice(8, 10)), start: monthOf(c.payDate), end: bump ? shiftMonth(monthOf(c.pay2Date), -1) : '', note: 'Salary' });
+      if (bump) def({ kind: 'income', amount: c.pay2, category: 'salary', day: Number(c.pay2Date.slice(8, 10)), start: monthOf(c.pay2Date), note: 'Salary after probation' });
+    }
+    saveSettings({ caughtUp: true, arrival: c.arrival, caught_up_at: now });
+    $('catchup').close();
+    S.view = monthOf(today);
+    S.filter = '';
+    toast('First month added.');
+  });
+
+
+  // Entries live inside one document per month, so the store stays small. A save merges just that
+  // entry, so two devices adding at once never overwrite each other. A save that can't reach the
+  // store waits on this phone and goes out on the next try.
+  const keyOf = (p) => (p.type === 'entry' ? `e:${p.entry.id}` : p.type === 'recurring' ? `r:${p.def.id}` : 's');
+  function queue(p, flushNow = true) {
+    const key = keyOf(p);
+    if (p.type === 'settings') { const old = S.pending.find((x) => keyOf(x) === 's'); if (old) p = { ...p, patch: { ...old.patch, ...p.patch } }; }
+    S.pending = [...S.pending.filter((x) => keyOf(x) !== key), p];
+    savePending();
+    scheduleRender();
+    if (flushNow) flush();
+  }
+  function saveSettings(patch) { queue({ type: 'settings', patch: { ...patch, updated_at: nowStamp() } }); }
+
+  // ---------- your Google Sheet: its Apps Script web app is the only door ----------
+  const LINK = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$|^http:\/\/localhost:\d+\/exec$/;
+  const TOKEN = /^mn_[0-9a-f]{64}$/;
+  // The phone link from Setup!B4: ...#api=<encoded exec url>&k=<token>
+  function parseLink(text) {
+    const t = String(text || '');
+    const at = t.indexOf('#');
+    const params = new URLSearchParams(at >= 0 ? t.slice(at + 1) : '');
+    const api = params.get('api') || '';
+    const k = params.get('k') || '';
+    return LINK.test(api) && TOKEN.test(k) ? { api, k } : null;
+  }
+  {
+    const fromUrl = parseLink(location.hash);
+    if (fromUrl) { local.set('mn:link', fromUrl); history.replaceState(null, '', location.pathname + location.search); }
+    const saved = local.get('mn:link', null);
+    S.link = saved && LINK.test(saved.api) && TOKEN.test(saved.k) ? saved : null;
+  }
+  let linkFormEl = null;
+  function linkForm() {
+    if (linkFormEl) return linkFormEl;
+    const input = h('input', { class: 'inp', type: 'url', placeholder: 'Paste the link from Setup!B4', autocomplete: 'off', 'aria-label': 'Link from Setup!B4' });
+    const msg = h('span', { class: 'small' });
+    linkFormEl = h('form', { class: 'linkform', onsubmit: (ev) => {
+      ev.preventDefault();
+      const cfg = parseLink(input.value.trim());
+      if (!cfg) { msg.textContent = "That isn't the link from B4. Copy the whole cell and try again."; return; }
+      local.set('mn:link', cfg);
+      location.reload();
+    } }, input, h('button', { type: 'submit', class: 'btn small' }, 'Link this phone'), msg);
+    return linkFormEl;
+  }
+
+  // A plain-text body keeps the request "simple" (no CORS preflight), which is what Apps Script answers.
+  const fail = (code) => Object.assign(new Error(code), { code });
+  async function api(action, payload = {}) {
+    if (!S.link) throw fail('not_linked');
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 45000);
+    let res;
+    try {
+      res = await fetch(S.link.api, { method: 'POST', body: JSON.stringify({ ...payload, action, token: S.link.k }), signal: ctrl.signal });
+    } catch {
+      throw fail(ctrl.signal.aborted ? 'timeout' : 'offline');
+    } finally {
+      clearTimeout(timer);
+    }
+    let data;
+    try { data = await res.json(); } catch { throw fail('not_json'); } // Google's error page: worth a retry
+    if (!data || !data.ok) {
+      const e = (data && data.error) || 'api_error';
+      throw fail(e === 'unauthorized' ? 'revoked' : e === 'bad_item' ? 'invalid_argument' : e);
+    }
+    return data;
+  }
+
+  // What the sheet now holds, folded into what's on screen (no live feed, so this replaces one).
+  function applySaved(item) {
+    if (item.type === 'entry') {
+      const e = item.entry;
+      for (const m of Object.values(S.months)) if (m && m.entries && m.entries[e.id]) delete m.entries[e.id];
+      const ym = monthOf(e.date);
+      (S.months[ym] ||= { month: ym, entries: {} }).entries[e.id] = e;
+    } else if (item.type === 'recurring') S.recurring[item.def.id] = item.def;
+    else S.savedSettings = { ...item.settings };
+    keepCopy();
+  }
+  async function writeOne(p) {
+    const item = p.type === 'entry' ? { type: 'entry', entry: shape(ENTRY, p.entry) }
+      : p.type === 'recurring' ? { type: 'recurring', def: shape(MONTHLY, p.def) }
+      : { type: 'settings', settings: { ...S.savedSettings, ...p.patch } };
+    await api('put', { item });
+    S.writes++;
+    applySaved(item);
+  }
+  const FATAL = new Set(['revoked', 'not_granted', 'capability_disabled', 'capability_removed']);
+  const PERMANENT = new Set(['invalid_argument', 'transform_error', 'quota_exceeded']);
+  let flushing = false;
+  let retryTimer = 0;
+  let backoff = 0;
+  async function flush() {
+    if (!S.link || S.status === 'lost' || flushing) return;
+    flushing = true;
+    clearTimeout(retryTimer);
+    let transient = false;
+    try {
+      for (;;) {
+        const p = S.pending.find((x) => !x.failed);
+        if (!p) break;
+        try {
+          await writeOne(p);
+          S.pending = S.pending.filter((x) => x !== p);
+          backoff = 0;
+        } catch (e) {
+          const code = e?.code;
+          if (FATAL.has(code)) { S.status = 'lost'; break; }
+          if (PERMANENT.has(code)) p.failed = code; // kept, and the top line offers a retry
+          else { transient = true; break; }
+        }
+        savePending();
+        scheduleRender();
+      }
+    } finally {
+      flushing = false;
+      savePending();
+      scheduleRender();
+      if (transient) { backoff = Math.min(60000, backoff ? backoff * 2 : 3000); retryTimer = setTimeout(flush, backoff + Math.random() * 1000); }
+    }
+  }
+  function retryFailed() { for (const p of S.pending) delete p.failed; savePending(); flush(); scheduleRender(); }
+
+  // ---------- a copy of everything, as CSV ----------
+  function exportCsv() {
+    const cols = ['type', 'id', 'kind', 'date', 'amount', 'pile', 'early', 'oneoff', 'group', 'moved', 'category', 'account', 'to', 'from', 'until', 'pauses', 'day', 'start', 'end', 'advance', 'overrides', 'note', 'deleted', 'created_at', 'updated_at'];
+    const cell = (v) => { let t = Array.isArray(v) ? (v.length ? JSON.stringify(v) : '') : v && typeof v === 'object' ? (Object.keys(v).length ? JSON.stringify(v) : '') : String(v ?? ''); if (/^[=+\-@]/.test(t)) t = `'${t}`; return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+    const rows = [cols.join(',')];
+    for (const e of allEntries(true).sort(byTime)) rows.push(cols.map((c) => cell(c === 'type' ? 'entry' : e[c])).join(','));
+    for (const r of monthlyItems(true)) rows.push(cols.map((c) => cell(c === 'type' ? 'monthly' : r[c])).join(','));
+    try {
+      const url = URL.createObjectURL(new Blob([`${rows.join('\r\n')}\r\n`], { type: 'text/csv' }));
+      const a = h('a', { href: url, download: `money-notes-${todayISO()}.csv` });
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      toast('Saved a copy.');
+    } catch {
+      toast("Couldn't save the file here.");
+    }
+  }
+
+  // ---------- month navigation ----------
+  $('prev').addEventListener('click', () => { S.view = shiftMonth(S.view, -1); S.filter = ''; render(); });
+  $('next').addEventListener('click', () => { S.view = shiftMonth(S.view, 1); S.filter = ''; render(); });
+  $('monthLabel').addEventListener('click', () => { S.view = monthOf(todayISO()); S.filter = ''; render(); });
+
+  // ---------- start: render now, light up when the store answers ----------
+  render();
+  window.addEventListener('online', () => flush());
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { flush(); scheduleRender(); } });
+
+  // A copy of the last load stays on this phone, so the app opens with your numbers even offline.
+  function keepCopy() { local.set('mn:copy', { months: S.months, recurring: S.recurring, settings: S.savedSettings, sheetUrl: S.sheetUrl, at: S.loadedAt }); }
+  let loading = false;
+  async function load() {
+    if (!S.link || loading || S.status === 'lost') return;
+    loading = true;
+    clearTimeout(S.loadTimer);
+    if (S.status !== 'ready') S.loadTimer = setTimeout(() => { if (S.status === 'loading') { S.slow = true; scheduleRender(); } }, 10000);
+    const writesBefore = S.writes;
+    try {
+      const d = await api('load');
+      if (S.writes !== writesBefore) { loading = false; return void load(); } // a save landed mid-read: read again
+      const months = {};
+      for (const e of d.entries || []) {
+        if (!e || !e.id || !isISO(e.date)) continue;
+        const ym = monthOf(e.date);
+        (months[ym] ||= { month: ym, entries: {} }).entries[e.id] = shape(ENTRY, e);
+      }
+      S.months = months;
+      S.recurring = Object.fromEntries((d.monthly || []).filter((r) => r && r.id).map((r) => [r.id, shape(MONTHLY, r)]));
+      S.savedSettings = d.settings && typeof d.settings === 'object' && !Array.isArray(d.settings) ? { ...d.settings } : {};
+      S.sheetUrl = /^https:\/\/docs\.google\.com\//.test(d.sheetUrl || '') ? d.sheetUrl : '';
+      S.got = { months: true, recurring: true, settings: true };
+      S.status = 'ready';
+      S.slow = false;
+      S.retries = 0;
+      S.loadedAt = Date.now();
+      keepCopy();
+    } catch (e) {
+      if (FATAL.has(e?.code)) S.status = 'lost';
+      else {
+        if (S.status !== 'ready') S.slow = true;
+        S.retries++;
+        setTimeout(load, Math.min(60000, 2000 * 2 ** Math.min(S.retries, 5)));
+      }
+    } finally {
+      loading = false;
+      if (S.status !== 'loading') clearTimeout(S.loadTimer);
+      showSheetLink();
+      scheduleRender();
+    }
+  }
+  function showSheetLink() {
+    const a = $('sheetLink');
+    if (S.sheetUrl) { a.href = S.sheetUrl; a.hidden = false; } else a.hidden = true;
+  }
+
+  (() => {
+    $('exportBtn').hidden = false;
+    $('exportBtn').addEventListener('click', exportCsv);
+    const copy = local.get('mn:copy', null);
+    if (copy && copy.months && typeof copy.months === 'object') {
+      S.months = copy.months;
+      S.recurring = copy.recurring || {};
+      S.savedSettings = copy.settings || {};
+      S.sheetUrl = copy.sheetUrl || '';
+      showSheetLink();
+    }
+    if (!S.link) { S.status = 'unlinked'; scheduleRender(); return; }
+    load();
+    flush();
+    // Back in front after a while (or edited in the sheet): read again once the queue is empty.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && Date.now() - S.loadedAt > 30000) setTimeout(() => { if (!S.pending.some((p) => !p.failed)) load(); }, 1500);
+    });
+    if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  })();
+})();
+</script>
+
+</body></html>
